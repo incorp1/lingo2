@@ -399,6 +399,10 @@ function previewIntervals(card) {
 /* ----- Queue building ----- */
 const STUDY_QUEUE_COMPACT_MIN = 256;
 const STUDY_QUEUE_BATCH_SIZE = 50;
+// Minimum number of other cards between two variants of the same word.
+const STUDY_VARIANT_MIN_GAP = 5;
+// At most this many urgent (learning/relearning) cards in a row, then a new card.
+const STUDY_URGENT_STREAK_LIMIT = 4;
 
 function studyQueueLength() {
   if (!session) return 0;
@@ -479,6 +483,21 @@ function clearStudyCycle(cardId) {
   return true;
 }
 
+// Final grade of a variant cycle: the average of all variant answers, rounded
+// to the nearest grade; an exact tie (x.5) rounds DOWN to the weaker grade.
+// [0,1,1,2] → 1 (Hard); [1,1,0,0] → 0 (Again). Integer math avoids float drift.
+function averageStudyGrade(grades) {
+  const valid = (Array.isArray(grades) ? grades : [])
+    .map(Number)
+    .filter(value => Number.isInteger(value) && value >= 0 && value <= 3);
+  if (!valid.length) return 0;
+  const sum = valid.reduce((total, value) => total + value, 0);
+  const count = valid.length;
+  // ceil(avg - 0.5) === ceil((2*sum - count) / (2*count))
+  const rounded = Math.ceil((2 * sum - count) / (2 * count));
+  return Math.min(3, Math.max(0, rounded));
+}
+
 function advanceStudyCardVariant(grade) {
   if (!session) return { complete: true, grade };
   const variants = Array.isArray(session.currentCardVariants)  &&  session.currentCardVariants.length
@@ -490,7 +509,7 @@ function advanceStudyCardVariant(grade) {
 
   const nextIndex = (session.currentCardVariantIndex || 0) + 1;
   if (nextIndex >= variants.length) {
-    return { complete: true, grade: Math.min(...grades) };
+    return { complete: true, grade: averageStudyGrade(grades) };
   }
 
   session.currentCardVariantIndex = nextIndex;
@@ -503,6 +522,9 @@ function advanceStudyCardVariant(grade) {
 
 function deferCurrentStudyCardVariant() {
   if (!session?.currentId) return false;
+  // Top the queue up first so the deferred variant can be spaced among as many
+  // other cards as possible (currentId is still set, so it is not re-added).
+  refillStudyQueue(Date.now());
   compactStudyQueue();
 
   const entry = {
@@ -514,9 +536,11 @@ function deferCurrentStudyCardVariant() {
     },
   };
   const remaining = studyQueueLength();
-  const offset = remaining === 0
-    ? 0
-    : 1 + Math.floor(Math.random() * remaining);
+  // Keep at least STUDY_VARIANT_MIN_GAP other cards between two variants of the
+  // same word; a short queue sends the variant to its very end instead.
+  const offset = remaining <= STUDY_VARIANT_MIN_GAP
+    ? remaining
+    : STUDY_VARIANT_MIN_GAP + Math.floor(Math.random() * (remaining - STUDY_VARIANT_MIN_GAP + 1));
   const insertAt = Math.min(session.queue.length, (session.queueHead || 0) + offset);
 
   session.queue.splice(insertAt, 0, entry);
@@ -689,6 +713,38 @@ function refillStudyQueue(now = Date.now()) {
   }
 }
 
+// Queue balance: after STUDY_URGENT_STREAK_LIMIT urgent cards in a row, if the
+// next one is urgent too, move a new card to the head (from the queue, or pulled
+// from the deck when none is queued). No new card available → order unchanged.
+function promoteNewCardAfterUrgentStreak(now = Date.now()) {
+  if (!session || studyQueueLength() === 0) return false;
+  if ((Number(session.urgentStreak) || 0) < STUDY_URGENT_STREAK_LIMIT) return false;
+  const head = session.queueHead || 0;
+  if (!isUrgentLearningCard(getCardById(session.queue[head].id), now)) return false;
+
+  for (let index = head + 1; index < session.queue.length; index += 1) {
+    const card = getCardById(session.queue[index].id);
+    if (card && card.state === "new") {
+      const [entry] = session.queue.splice(index, 1);
+      session.queue.splice(head, 0, entry);
+      return true;
+    }
+  }
+
+  const include = state.settings.studyQueue || { new: true, learning: true, review: true };
+  if (!include.new) return false;
+  const sourceCards = session.deckId
+    ? getDeckCards(session.deckId)
+    : (typeof activeCards === "function" ? activeCards() : state.cards);
+  const candidates = sourceCards.filter(card => card.state === "new" &&
+    card.id !== session.currentId && !session.queuedIds.has(card.id));
+  if (!candidates.length) return false;
+  const card = candidates[Math.floor(Math.random() * candidates.length)];
+  session.queue.splice(head, 0, card);
+  session.queuedIds.add(card.id);
+  return true;
+}
+
 function refreshDueStudyQueue(now = Date.now()) {
   refillStudyQueue(now);
 }
@@ -720,9 +776,13 @@ function next({ refreshDue = false } = {}) {
     if (typeof scheduleNextDueRefresh === "function") scheduleNextDueRefresh();
     return;
   }
+  promoteNewCardAfterUrgentStreak(now);
   const current = session.queue[session.queueHead];
   session.queueHead += 1;
   session.queuedIds.delete(current.id);
+  session.urgentStreak = isUrgentLearningCard(getCardById(current.id), now)
+    ? (Number(session.urgentStreak) || 0) + 1
+    : 0;
   compactStudyQueue();
   session.currentId = current.id;
   restoreStudyCardVariant(current);

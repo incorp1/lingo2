@@ -238,9 +238,9 @@ test("card-front mode follows Scheduling in Learning and the card timer is fully
   assert.match(scheduler, /function shuffleStudyCards\(cards\)[\s\S]*?Math\.floor\(Math\.random\(\) \* \(index \+ 1\)\)/);
   assert.doesNotMatch(scheduler, /const variants = buildStudyCardVariants\(\);\s*session\.currentCardVariants = variants;/);
   assert.match(scheduler, /function advanceStudyCardVariant\(grade\)/);
-  assert.match(scheduler, /grade: Math\.min\(\.\.\.grades\)/);
+  assert.match(scheduler, /grade: averageStudyGrade\(grades\)/);
   assert.match(scheduler, /function deferCurrentStudyCardVariant\(\)/);
-  assert.match(scheduler, /const offset = remaining === 0[\s\S]*?: 1 \+ Math\.floor\(Math\.random\(\) \* remaining\)/);
+  assert.match(scheduler, /const offset = remaining <= STUDY_VARIANT_MIN_GAP[\s\S]*?STUDY_VARIANT_MIN_GAP \+ Math\.floor\(Math\.random\(\)/);
   assert.match(scheduler, /function restoreStudyCardVariant\(entry\)/);
   assert.match(scheduler, /restoreStudyCardVariant\(current\);/);
   assert.match(study, /const variantResult = advanceStudyCardVariant\(g\)/);

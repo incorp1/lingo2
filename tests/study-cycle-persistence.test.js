@@ -126,11 +126,11 @@ test("после перезапуска цикл продолжается с п�
   assert.equal(restored.session.currentCardFront, "local");
 });
 
-test("итог цикла использует худшую оценку и очищается ровно один раз", () => {
+test("итог цикла использует среднюю оценку и очищается ровно один раз", () => {
   const runtime = loadScheduler();
   runtime.session = createSession();
 
-  for (const grade of [3, 2, 1]) {
+  for (const grade of [0, 1, 1]) {
     assert.equal(runtime.advanceStudyCardVariant(grade).complete, false);
     runtime.saveCurrentStudyCycle();
   }

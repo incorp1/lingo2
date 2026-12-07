@@ -192,10 +192,10 @@ storage.js → fsrs.js → ai.js → seed.js
 UI-оценка: `0=Again`, `1=Hard`, `2=Good`, `3=Easy`; `FSRS.schedule` получает **1–4** через `grade + 1`. Новые и learning-карточки проходят `scheduleAnswerSM2` даже при выбранном FSRS; FSRS применяется в другой ветке `scheduleAnswer`.
 
 
-Цикл вариантов word/sentence × english/local сохраняется в `studyCycles`. До окончания вариантов не выполняется полноценное планирование ответа; итог — худшая оценка `Math.min(...grades)`. Смена карточки в `grade()` происходит после `saveAndFlush()`.
+Цикл вариантов word/sentence × english/local сохраняется в `studyCycles`. До окончания вариантов не выполняется полноценное планирование ответа; итог — средняя оценка `averageStudyGrade(grades)` (округление к ближайшей, при ничье x.5 — в худшую сторону: [0,1,1,2]→1, [1,1,0,0]→0). Отложенный вариант слова вставляется не ближе `STUDY_VARIANT_MIN_GAP` (5) карточек от начала очереди (в короткой очереди — в конец). Смена карточки в `grade()` происходит после `saveAndFlush()`.
 
 
-Очередь пополняется порциями по 50 (`STUDY_QUEUE_BATCH_SIZE`); это **не дневной лимит**. В каждой порции срочные learning-карточки идут в начало, а новые равномерно распределяются между повторениями (`interleaveNewStudyCards` в `refillStudyQueue`). Цвет сложности вычисляется отдельным `difficultyCache` по reviewEvents и не равен параметру `D` в FSRS.
+Очередь пополняется порциями по 50 (`STUDY_QUEUE_BATCH_SIZE`); это **не дневной лимит**. В каждой порции срочные learning-карточки идут в начало, а новые равномерно распределяются между повторениями (`interleaveNewStudyCards` в `refillStudyQueue`). Баланс: после `STUDY_URGENT_STREAK_LIMIT` (4) срочных подряд (`session.urgentStreak`) `promoteNewCardAfterUrgentStreak` в `next()` ставит в начало новую карточку (из очереди или колоды); если новых нет — порядок прежний. Тесты: `tests/study-queue-balance.test.js`. Цвет сложности вычисляется отдельным `difficultyCache` по reviewEvents и не равен параметру `D` в FSRS.
 
 
 ### Копии и опасные операции
