@@ -631,7 +631,8 @@ async function grade(g) {
 
 const EXAMPLE_BATCH_SIZE = 20;
 const EXAMPLE_MAX_ATTEMPTS = 3;
-const EXAMPLE_GEMINI_REQUEST_INTERVAL_MS = 10000;
+// Same spacing for every provider; ai.js enforces it globally as well.
+const EXAMPLE_REQUEST_INTERVAL_MS = 6000;
 let exampleRefreshRunning = false;
 let activeExampleRefreshProgress = null;
 
@@ -892,7 +893,7 @@ async function refreshExamplesForCards(cards, sourceButton, deckId = null) {
       const batch = batchEntries.map(entry => entry.card);
 
       batchEntries.forEach(entry => { entry.attempts += 1; });
-      nextRequestAt = Date.now() + (state.settings.aiProvider === "google" ? EXAMPLE_GEMINI_REQUEST_INTERVAL_MS : 0);
+      nextRequestAt = Date.now() + EXAMPLE_REQUEST_INTERVAL_MS;
 
       let result;
       try {

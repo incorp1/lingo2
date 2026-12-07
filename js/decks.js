@@ -1036,7 +1036,9 @@ async function commitBulkAdd() {
 
   const enriched = new Array(uniqueCards.length);
   const aiBusy = $("#bulkFillExample")?.checked && state.settings.aiMode === "ai" && state.settings.aiKey;
-  const concurrency = aiBusy ? 2 : 4;
+  // AI requests go one at a time (the global limiter spaces them 6 s apart);
+  // parallel workers would only queue up and burn their timeouts while waiting.
+  const concurrency = aiBusy ? 1 : 4;
   let completed = 0;
   let added = 0;
   let stateSnapshot = null;

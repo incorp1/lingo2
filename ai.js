@@ -103,6 +103,90 @@
     }
   }
 
+  // Global AI rate limiter. API keys are limited (e.g. 15 requests/minute), so
+  // EVERY request that uses the user's key — any provider, any feature — waits
+  // for its own slot: request starts are spaced by AI_REQUEST_INTERVAL_MS
+  // (10/min, safely under 15/min). Slots are shared between tabs through
+  // localStorage. A 429 pushes the next slot back by Retry-After. Time spent
+  // waiting in the queue is not charged to the request's own timeout.
+  const AI_REQUEST_INTERVAL_MS = 6000;
+  const AI_SLOT_STORAGE_KEY = "lingo-ai-next-slot-at";
+  const AI_SLOT_MAX_AHEAD_MS = 5 * 60 * 1000;
+  let aiNextSlotAt = 0;
+
+  function readSharedAiSlot() {
+    try {
+      const value = Number(window.localStorage?.getItem(AI_SLOT_STORAGE_KEY)) || 0;
+      // Ignore corrupt / far-future values (e.g. a clock change).
+      return value > Date.now() + AI_SLOT_MAX_AHEAD_MS ? 0 : value;
+    } catch { return 0; }
+  }
+
+  function writeSharedAiSlot(value) {
+    try { window.localStorage?.setItem(AI_SLOT_STORAGE_KEY, String(value)); } catch { /* private mode */ }
+  }
+
+  function abortableDelay(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal?.aborted) {
+        reject(signal.reason instanceof Error ? signal.reason : abortError());
+        return;
+      }
+      const timer = setTimeout(() => {
+        signal?.removeEventListener("abort", onAbort);
+        resolve();
+      }, ms);
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(signal.reason instanceof Error ? signal.reason : abortError());
+      };
+      signal?.addEventListener("abort", onAbort, { once: true });
+    });
+  }
+
+  // Reserves the next free slot and waits for it. Returns the waited time (ms).
+  async function acquireAiSlot(signal) {
+    throwIfAborted(signal);
+    const now = Date.now();
+    const startAt = Math.max(now, aiNextSlotAt, readSharedAiSlot());
+    const reservedUntil = startAt + AI_REQUEST_INTERVAL_MS;
+    aiNextSlotAt = reservedUntil;
+    writeSharedAiSlot(reservedUntil);
+    const wait = startAt - now;
+    if (wait > 0) {
+      try {
+        await abortableDelay(wait, signal);
+      } catch (error) {
+        // Cancelled before sending: free the slot if nobody queued after it.
+        if (aiNextSlotAt === reservedUntil) {
+          aiNextSlotAt = startAt;
+          if (readSharedAiSlot() === reservedUntil) writeSharedAiSlot(startAt);
+        }
+        throw error;
+      }
+    }
+    return wait;
+  }
+
+  // After a 429 nothing is sent until the provider's Retry-After (at least one
+  // regular interval) has passed.
+  function deferAiSlots(retryAfterMs) {
+    const at = Date.now() + Math.min(AI_SLOT_MAX_AHEAD_MS, Math.max(AI_REQUEST_INTERVAL_MS, Number(retryAfterMs) || 0));
+    if (at > aiNextSlotAt) aiNextSlotAt = at;
+    if (at > readSharedAiSlot()) writeSharedAiSlot(at);
+  }
+
+  // fetchWithTimeout for requests that use the user's AI key.
+  async function aiFetch(url, init = {}, options = {}) {
+    const waited = await acquireAiSlot(options.signal);
+    const requestOptions = waited > 0 && Number.isFinite(options.deadlineAt)
+      ? { ...options, deadlineAt: options.deadlineAt + waited }
+      : options;
+    const response = await fetchWithTimeout(url, init, requestOptions);
+    if (response.status === 429) deferAiSlots(parseRetryAfter(response.headers?.get?.("retry-after")));
+    return response;
+  }
+
   const QUICK_TRANSLATE_URLS = {
     // The source language is passed explicitly instead of letting the service
     // auto-detect it: short Norwegian words ("hus", "gate", "vind") are
@@ -548,7 +632,7 @@ Return ONLY JSON in this exact shape:
     const headers = { "Content-Type": "application/json" };
     if (provider === "openai" || provider === "xai") headers["Authorization"] = `Bearer ${key || ""}`;
 
-    const r = await fetchWithTimeout(url, { headers }, options);
+    const r = await aiFetch(url, { headers }, options);
     if (!r.ok) throw await responseError(r);
     const data = await r.json();
     const ids = [];
@@ -597,7 +681,7 @@ Return ONLY JSON in this exact shape:
   }
 
   async function callOpenAICompatible(provider, url, model, key, systemPrompt, userPrompt, temperature, options = {}) {
-    const r = await fetchWithTimeout(url, {
+    const r = await aiFetch(url, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${key}`,
@@ -622,7 +706,7 @@ Return ONLY JSON in this exact shape:
 
   async function callGoogle(model, key, systemPrompt, userPrompt, temperature, options = {}) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
-    const r = await fetchWithTimeout(url, {
+    const r = await aiFetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -824,6 +908,7 @@ Return ONLY JSON in this exact shape:
     generate,
     generateWordInfo,
     generateExamplesBatch,
+    AI_REQUEST_INTERVAL_MS,
     PROVIDER_DEFAULTS,
     MODEL_CATALOG,
     fetchModelCatalog,

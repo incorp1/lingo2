@@ -147,7 +147,7 @@ function loadSwitchHarness({ failWrite = false, commitDrafts = true } = {}) {
       function updateEditorInfoBtn() {}
       function markCardDirty(card) { log.push("saved:" + card.id); }
       function reportSaveError(error) { throw error; }
-      const EXAMPLE_BATCH_SIZE = 20, EXAMPLE_MAX_ATTEMPTS = 3, EXAMPLE_GEMINI_REQUEST_INTERVAL_MS = 10000;
+      const EXAMPLE_BATCH_SIZE = 20, EXAMPLE_MAX_ATTEMPTS = 3, EXAMPLE_REQUEST_INTERVAL_MS = 6000;
       let exampleRefreshRunning = false;
       function exampleRefreshAiReady() { return true; }
       confirmDialog = async () => true;

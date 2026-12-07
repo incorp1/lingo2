@@ -6,14 +6,15 @@ const test = require("node:test");
 const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 
-test("очередь обновления использует пакеты по 20 и не превышает 4 запроса Gemini в минуту", () => {
+test("очередь обновления использует пакеты по 20 и одинаковую паузу 6 с для всех провайдеров", () => {
   const study = read("js/study.js");
 
   assert.match(study, /const EXAMPLE_BATCH_SIZE = 20;/);
   assert.match(study, /const EXAMPLE_MAX_ATTEMPTS = 3;/);
-  assert.match(study, /const EXAMPLE_GEMINI_REQUEST_INTERVAL_MS = 10000;/);
+  assert.match(study, /const EXAMPLE_REQUEST_INTERVAL_MS = 6000;/);
   assert.match(study, /pending\.splice\(0, EXAMPLE_BATCH_SIZE\)/);
-  assert.match(study, /state\.settings\.aiProvider === "google"/);
+  assert.doesNotMatch(study, /EXAMPLE_GEMINI_REQUEST_INTERVAL_MS/);
+  assert.match(study, /nextRequestAt = Date\.now\(\) \+ EXAMPLE_REQUEST_INTERVAL_MS;/);
   assert.match(study, /retryAttempts: 1/);
 });
 
@@ -111,4 +112,18 @@ test("обновление из меню колоды показывает по�
   assert.match(study, /function exampleRefreshTarget\(progress\)[\s\S]*?row\.dataset\.deckId === progress\.deckId/);
   assert.match(study, /function refreshDeckExamples\(deckId, button\)[\s\S]*?refreshExamplesForCards\(cards, button, deckId\)/);
   assert.match(decks, /function renderDecks\(\)[\s\S]*?list\.appendChild\(fragment\);\s*syncExampleRefreshBar\(\);/);
+});
+test("все запросы с AI-ключом идут через общий ограничитель 6 с (≤15/мин)", () => {
+  const ai = read("ai.js");
+  const decks = read("js/decks.js");
+  assert.match(ai, /const AI_REQUEST_INTERVAL_MS = 6000;/);
+  assert.match(ai, /async function acquireAiSlot\(signal\)/);
+  assert.match(ai, /async function aiFetch\(url, init = \{\}, options = \{\}\)/);
+  assert.match(ai, /if \(response\.status === 429\) deferAiSlots\(/);
+  const call = name => ai.slice(ai.indexOf(`async function ${name}(`), ai.indexOf("\n  }\n", ai.indexOf(`async function ${name}(`)));
+  for (const name of ["callOpenAICompatible", "callGoogle", "fetchModelCatalog"]) {
+    assert.match(call(name), /await aiFetch\(/, name);
+    assert.doesNotMatch(call(name), /fetchWithTimeout\(/, name);
+  }
+  assert.match(decks, /const concurrency = aiBusy \? 1 : 4;/);
 });
