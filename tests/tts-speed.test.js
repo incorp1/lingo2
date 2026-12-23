@@ -24,7 +24,7 @@ test("раздел Звук содержит доступный ползунок
   assert.match(html, /id="ttsPreviewBtn"/);
   assert.match(settings, /setTtsRate/);
   assert.match(settings, /commitTtsRate/);
-  assert.match(settings, /speak\(t\("settings\.ttsRate\.sample"\), \{ rate, lang: learningSpeechLocale\(\) \}\)/);
+  assert.match(settings, /speak\(window\.LCChirp\.sampleText\(lang\) \|\| t\("settings\.ttsRate\.sample"\), \{ rate, lang \}\)/);
 });
 
 test("общая функция озвучивания применяет сохранённую скорость", () => {

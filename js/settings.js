@@ -792,7 +792,8 @@ function bindSettings() {
       );
       commitTtsRate(rate);
       // Превью скорости тоже звучит на языке обучения, а не на языке интерфейса.
-      speak(t("settings.ttsRate.sample"), { rate, lang: learningSpeechLocale() });
+      const lang = learningSpeechLocale();
+      speak(window.LCChirp.sampleText(lang) || t("settings.ttsRate.sample"), { rate, lang });
     });
   }
 

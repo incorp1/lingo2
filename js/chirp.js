@@ -124,6 +124,7 @@
       // При обновлении заменяем старый MP3 только после успешного синтеза.
       const bytes = await blob.arrayBuffer();
       await transaction('mp3', 'readwrite', store => { store.put(bytes, id); });
+      if (text === sampleText(lang)) updateSampleIcon(lang, voice, true);
       return blob;
     } finally { clearTimeout(timer); }
   }
@@ -167,6 +168,29 @@
     };
   }
 
+  const sampleText = lang => samples[lang];
+  const sampleChecks = new Map();
+
+  async function updateSampleIcon(lang, voice, stored = false) {
+    const icon = document.querySelector(lang === 'en-US' ? '#chirpEn svg' : '#chirpNb svg');
+    if (!icon || voice !== voiceFor(state.settings, lang)) return;
+    const check = {};
+    sampleChecks.set(lang, check);
+    if (icon.dataset.voice !== voice) {
+      icon.dataset.voice = voice;
+      icon.setAttribute('fill', 'none');
+      icon.setAttribute('stroke', 'currentColor');
+    }
+    let hit = stored;
+    if (!stored) {
+      try { hit = !!await cached(sampleText(lang), lang, voice); }
+      catch { hit = false; }
+    }
+    if (sampleChecks.get(lang) !== check) return;
+    icon.setAttribute('fill', hit ? 'currentColor' : 'none');
+    icon.setAttribute('stroke', hit ? 'none' : 'currentColor');
+  }
+
   function renderVoice(s, lang) {
     const select = $('#' + fields[lang]);
     if (!select.options.length) {
@@ -174,6 +198,7 @@
     }
     const name = voiceFor(s, lang);
     if (select.value !== name) select.value = name;
+    updateSampleIcon(lang, name);
   }
 
   function markEngines(s) {
@@ -220,7 +245,7 @@
       try {
         const button = $('#chirp' + (refresh ? 'Refresh' : '') + (lang === 'en-US' ? 'En' : 'Nb'));
         const done = () => { if (current === speechGeneration) SpeechChoice.silence(); };
-        await playChirp(samples[lang], lang, state.settings.ttsRate, current, refresh, {end:done, error:done});
+        await playChirp(sampleText(lang), lang, state.settings.ttsRate, current, refresh, {end:done, error:done});
         if (current === speechGeneration) SpeechChoice.indicate(button, true);
       } catch (error) {
         if (current !== speechGeneration) return;
@@ -238,5 +263,5 @@
     $('#chirpRefreshNb').onclick = () => preview('nb-NO', true);
     render(state.settings);
   }
-  window.LCChirp = { bind, render, synthesize, audio, cached, cachedSpeech, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
+  window.LCChirp = { bind, render, sampleText, synthesize, audio, cached, cachedSpeech, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
 })();

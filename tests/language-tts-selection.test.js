@@ -37,7 +37,7 @@ test("озвучивание всегда идёт на языке обучен�
   assert.match(study, /speak\(toSpeak, \{ lang: learningSpeechLocale\(\) \}\)/);
   assert.match(study, /speak\(textToSpeak, \{ lang: learningSpeechLocale\(\) \}\)/);
   // Превью скорости в настройках тоже использует язык обучения.
-  assert.match(settings, /speak\(t\("settings\.ttsRate\.sample"\), \{ rate, lang: learningSpeechLocale\(\) \}\)/);
+  assert.match(settings, /const lang = learningSpeechLocale\(\);\s+speak\(window\.LCChirp\.sampleText\(lang\).*\{ rate, lang \}\)/);
 });
 
 test("ни один вызов speak не использует локаль интерфейса", () => {
@@ -45,6 +45,11 @@ test("ни один вызов speak не использует локаль ин
     const source = read(file);
     const calls = source.match(/\bspeak\((?:[^;]*?)\)\s*;/gs) || [];
     for (const call of calls) {
+      if (file === "js/settings.js" && call.startsWith("speak(window.LCChirp.sampleText(lang)")) {
+        assert.ok(source.includes(`const lang = learningSpeechLocale();\n      ${call}`));
+        assert.match(call, /\{ rate, lang \}/);
+        continue;
+      }
       assert.match(call, /lang:\s*learningSpeechLocale\(\)/, `${file}: вызов без языка обучения: ${call.trim()}`);
     }
   }
