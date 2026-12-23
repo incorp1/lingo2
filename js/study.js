@@ -184,7 +184,7 @@ function renderStudy() {
       document.body.dataset.view === 'study' && !document.hidden) {
     const lang = learningSpeechLocale();
     const term = cardEnglishTerm(card);
-    if (term && useChirp(lang)) window.LCChirp.audio(term, lang).catch(() => {});
+    if (term && useChirp(lang)) window.LCChirp.audio(speechText(term), lang).catch(() => {});
   }
   let frontHTML = "", backHTML = "", exampleHTML = "";
   let contextFront = null;

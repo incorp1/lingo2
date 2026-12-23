@@ -83,45 +83,54 @@
   async function showUsage() {
     const label = $('#chirpUsage');
     if (!label) return;
-    try { label.textContent = t('chirp.usage', { count: (await reserve(0)).toLocaleString() }); }
+    try {
+      const count = await reserve(0);
+      const percent = count * 100 / limit;
+      const value = document.createElement('span');
+      value.className = 'voice-percent';
+      value.style.setProperty('--usage-hue', String(120 * (1 - percent / 100)));
+      value.textContent = '(' + percent.toFixed(2) + '%)';
+      label.textContent = t('chirp.usage', { count, limit }) + ' ';
+      label.appendChild(value);
+    }
     catch { label.textContent = t('chirp.storage'); }
   }
 
-  async function load(id, text, lang, voice, key, probe) {
-    if (!probe) {
+  async function load(id, text, lang, voice, key, refresh) {
+    if (!refresh) {
       const bytes = await transaction('mp3', 'readonly', store => {
         const read = store.get(id);
         return () => read.result;
       });
       if (bytes?.byteLength) return new Blob([bytes], { type: 'audio/mpeg' });
     }
-    if (!key || navigator.onLine === false || new Blob([text]).size > 5000) throw new Error('unavailable');
+    if (!key) throw new Error('chirp.empty');
+    if (navigator.onLine === false || new Blob([text]).size > 5000) throw new Error('unavailable');
     const controller = new AbortController();
     await reserve(Array.from(text).length);
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const blob = await synthesize(text, lang, voice, key, controller.signal);
-      if (!probe) {
-        // ArrayBuffer вместо Blob для IndexedDB старого WebKit.
-        const bytes = await blob.arrayBuffer();
-        await transaction('mp3', 'readwrite', store => { store.put(bytes, id); }).catch(() => {});
-      }
+      // При обновлении заменяем старый MP3 только после успешного синтеза.
+      const bytes = await blob.arrayBuffer();
+      await transaction('mp3', 'readwrite', store => { store.put(bytes, id); });
       return blob;
     } finally { clearTimeout(timer); }
   }
 
-  function audio(text, lang, probe = false) {
+  function audio(text, lang, refresh = false) {
     const s = state.settings;
     const voice = voiceFor(s, lang);
     const id = JSON.stringify([lang, voice, text]);
-    const token = probe ? 'probe:' + id : id;
     const key = s.chirpKey.trim();
-    const active = pending.get(token);
-    if (active?.key === key) return active.promise;
-    const promise = load(id, text, lang, voice, key, probe).finally(() => {
-      if (pending.get(token)?.promise === promise) pending.delete(token);
+    const active = pending.get(id);
+    if (active?.key === key && (!refresh || active.refresh)) return active.promise;
+    const start = () => load(id, text, lang, voice, key, refresh);
+    const request = active ? active.promise.then(start, start) : start();
+    const promise = request.finally(() => {
+      if (pending.get(id)?.promise === promise) pending.delete(id);
     });
-    pending.set(token, { key, promise });
+    pending.set(id, { key, promise, refresh });
     return promise;
   }
 
@@ -165,18 +174,8 @@
   }
 
   function bind() {
-    const input = $('#chirpKey');
     const status = $('#chirpStatus');
-    const player = $('#chirpPreview');
-    let job = 0, url;
-    resetPreview = () => {
-      job++;
-      player.pause();
-      player.hidden = true;
-      if (url) URL.revokeObjectURL(url);
-      url = null;
-      status.textContent = '';
-    };
+    resetPreview = () => { status.textContent = ''; };
     function persist(field, value) {
       state.settings[field] = value;
       markSettingsDirty();
@@ -196,32 +195,26 @@
       control.addEventListener('change', commit);
       if (lang) control.addEventListener('blur', commit);
     }
-    async function preview(lang) {
+    async function preview(lang, refresh = false) {
       stopSpeech();
-      if (!input.value.trim()) { status.textContent = t('chirp.empty'); return; }
-      const current = job;
+      const current = speechGeneration;
       speechLoading(true);
       try {
-        const blob = await audio(samples[lang], lang, true);
-        if (current !== job) return;
-        url = URL.createObjectURL(blob);
-        player.src = url;
-        player.hidden = false;
-        player.playbackRate = state.settings.ttsRate;
-        status.textContent = t('chirp.ready');
-        await player.play();
+        await playChirp(samples[lang], lang, state.settings.ttsRate, current, refresh);
       } catch (error) {
-        if (current !== job || error.name === 'NotAllowedError') return;
-        status.textContent = ['chirp.storage', 'chirp.limit'].includes(error.message)
+        if (current !== speechGeneration) return;
+        releaseCardAudio();
+        status.textContent = ['chirp.storage', 'chirp.limit', 'chirp.empty'].includes(error.message)
           ? t(error.message) : [t('chirp.error'), error.detail].filter(Boolean).join(' ');
       } finally {
-        if (current === job) speechLoading(false);
+        if (current === speechGeneration) speechLoading(false);
         showUsage();
       }
     }
     $('#chirpEn').onclick = () => preview('en-US');
     $('#chirpNb').onclick = () => preview('nb-NO');
-    window.addEventListener('pagehide', () => resetPreview());
+    $('#chirpRefreshEn').onclick = () => preview('en-US', true);
+    $('#chirpRefreshNb').onclick = () => preview('nb-NO', true);
     render(state.settings);
   }
   window.LCChirp = { bind, render, synthesize, audio, reserve, voiceFor, voiceActions, reset: () => resetPreview() };

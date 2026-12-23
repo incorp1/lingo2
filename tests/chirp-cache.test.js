@@ -45,6 +45,22 @@ test('Chirp: повтор, кэш, смена голоса, разные язы�
   assert.equal(calls.length, 4);
 });
 
+test('Chirp: пример сохраняется после перезапуска, обновление заменяет запись один раз', async () => {
+  const db = new IDBFactory();
+  const sample = 'Good morning. How are you?';
+  const first = setup(db);
+  await first.api.audio(sample, 'en-US');
+  const { api, calls, settings } = setup(db);
+  await api.audio(sample, 'en-US');
+  assert.equal(calls.length, 0);
+  await Promise.all([api.audio(sample, 'en-US', true), api.audio(sample, 'en-US', true)]);
+  assert.equal(calls.length, 1);
+  settings.chirpKey = '';
+  await assert.rejects(api.audio(sample, 'en-US', true), /chirp.empty/);
+  assert.equal(await (await api.audio(sample, 'en-US')).text(), 'ID3');
+  assert.equal(await api.reserve(0), 2 * sample.length);
+});
+
 test('Chirp: нельзя отправлять текст без учёта', async () => {
   const {api, calls} = setup(null);
   await assert.rejects(api.audio('Hi','en-US',true), /chirp.storage/);

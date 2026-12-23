@@ -142,7 +142,7 @@ function useChirp(lang) {
   return state.settings.ttsEngine === 'chirp' && window.LCChirp && (lang === 'en-US' || lang === 'nb-NO');
 }
 
-async function playChirp(text, lang, rate, generation) {
+async function playChirp(text, lang, rate, generation, refresh = false) {
   try { prepareCardAudio(); } catch (e) { releaseCardAudio(); }
   // Сразу запросить и резервный Web Audio, но не блокировать синтез ожиданием resume().
   let context;
@@ -152,7 +152,7 @@ async function playChirp(text, lang, rate, generation) {
     context = speechContext;
     if (context.state !== 'running') context.resume().catch(() => {});
   } catch (e) { context = null; }
-  const blob = await window.LCChirp.audio(text, lang);
+  const blob = await window.LCChirp.audio(text, lang, refresh);
   if (generation !== speechGeneration) return;
   const speed = Math.min(1.5, Math.max(0.3, Number(rate ?? state.settings.ttsRate) || 0.95));
   try {
@@ -177,7 +177,13 @@ async function playChirp(text, lang, rate, generation) {
   source.start();
 }
 
+function speechText(text) {
+  const value = (text || '').trim();
+  return /[\p{L}\p{M}\p{N}]$/u.test(value) ? value + '.' : value;
+}
+
 function speak(text, { rate, lang } = {}) {
+  text = speechText(text);
   if (!text) return;
   stopSpeech();
   const generation = speechGeneration;

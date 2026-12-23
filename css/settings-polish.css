@@ -1026,13 +1026,30 @@
   display: grid;
   width: 100%;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
   align-items: center;
-  gap: 6px 10px;
+  gap: 6px 2px;
 }
 .view-settings .voice-picker label { grid-column: 1 / -1; }
 .view-settings .voice-picker select { width: 100%; min-width: 0; font-size: 16px; }
-.view-settings .voice-picker .btn { min-height: 44px; min-width: 44px; padding: 0; }
+.voice-picker .voice-action {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--accent);
+  touch-action: manipulation;
+}
+.voice-action:active svg { transform: scale(.89); }
+.voice-percent {
+  font-weight: 600;
+  white-space: nowrap;
+  color: hsl(var(--usage-hue), 94%, 30%);
+}
+[data-theme="dark"] .voice-percent { color: hsl(var(--usage-hue), 90%, 68%); }
 
 .view-settings .settings-route-panel .settings-row:is(.ai-mode-row, .settings-control-stack, .ai-prompt-list-row, .ai-model-row, .tts-rate-row, .backup-actions) {
   grid-template-columns: minmax(0, 1fr);
