@@ -186,7 +186,7 @@ window.I18N.en = {
     "chirp.unstar": "Remove from favorites",
     "speech.pause": "Pause",
     "speech.resume": "Resume",
-    "speech.seek": "Seek to phrase",
+    "speech.seek": "Seek to word",
     "speech.hold": "Hold to choose Google Chirp 3 HD",
     "speech.failed": "Audio playback failed",
     "chirp.example": "Listen to example",

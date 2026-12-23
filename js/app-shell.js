@@ -86,6 +86,7 @@ function speechLoading(active) {
 
 function releaseCardAudio() {
   if (cardPlayer) {
+    cardPlayer.onloadedmetadata = null;
     cardPlayer.onerror = cardPlayer.onended = null;
     cardPlayer.pause();
   }
@@ -111,6 +112,13 @@ async function startCardAudio(blob, rate, generation, hooks) {
   if (!cardPlayer) throw new Error('audio');
   releaseCardAudio();
   cardUrl = URL.createObjectURL(blob);
+  if (hooks.fraction > 0) {
+    cardPlayer.onloadedmetadata = () => {
+      if (generation !== speechGeneration) return;
+      cardPlayer.onloadedmetadata = null;
+      if (Number.isFinite(cardPlayer.duration)) cardPlayer.currentTime = hooks.fraction * cardPlayer.duration;
+    };
+  }
   cardPlayer.src = cardUrl;
   cardPlayer.playbackRate = rate;
   cardPlayer.onended = () => {
@@ -189,8 +197,9 @@ async function playChirp(text, lang, rate, generation, refresh = false, hooks = 
   };
   speechSource = source;
   const origin = context.currentTime;
-  source.start();
-  hooks.clock?.(() => (context.currentTime - origin) * speed / buffer.duration);
+  const fraction = hooks.fraction || 0;
+  source.start(0, fraction * buffer.duration);
+  hooks.clock?.(() => fraction + (context.currentTime - origin) * speed / buffer.duration);
 }
 
 function speechText(text) {

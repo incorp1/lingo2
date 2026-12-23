@@ -1,65 +1,67 @@
-/* Граница фразы — общая точка синхронизации для Web Speech и MP3 на Safari. */
-function practicePhrases(text) {
-  const parts = [];
-  let phrase = '';
-  for (const token of text.match(/(?:\*\*[^*]+?\*\*|[^\s*]+|\*|\s+)/g) || []) {
-    if (/^\s/.test(token) && (/[.!?…][”’"»)*]*$/.test(phrase) || phrase.length >= 135)) {
-      parts.push(phrase);
-      phrase = '';
-    }
-    phrase += token;
-  }
-  if (phrase) parts.push(phrase);
-  return parts;
-}
-
 function practiceReadingHTML(text) {
-  return text.split(/\n+/).map(paragraph => practicePhrases(paragraph).map(phrase => {
-    const html = escape(phrase).replace(/\*\*(.+?)\*\*/g, '<strong class="practice-target">$1</strong>');
-    return phrase.trim() ? `<span class="reading-part">${html}</span>` : html;
-  }).join('')).join('</p><p>');
+  return text.split(/\n+/).map(paragraph => {
+    const html = escape(paragraph).replace(/\*\*(.+?)\*\*/g, '<strong class="practice-target">$1</strong>');
+    return `<span class="reading-part">${html}</span>`;
+  }).join('</p><p>');
 }
 
-// Размечаем текстовые узлы, не меняя жирный шрифт, пробелы и текст для TTS.
+// Сохраняем пробелы и выделение жирным. Пунктуация после </strong> относится к тому же слову.
 function readingWords(part) {
-  const elements = [];
+  const words = [];
+  let offset = 0;
   function wrap(parent) {
     for (const node of [...parent.childNodes]) {
       if (node.nodeType === 1) { wrap(node); continue; }
       if (node.nodeType !== 3) continue;
       const fragment = document.createDocumentFragment();
       for (const chunk of node.data.match(/\s+|\S+/g) || []) {
-        if (!chunk.trim()) { fragment.appendChild(document.createTextNode(chunk)); continue; }
-        const span = document.createElement('span');
-        span.className = 'reading-word';
-        span.textContent = chunk;
-        fragment.appendChild(span);
-        elements.push(span);
+        if (chunk.trim()) {
+          const span = document.createElement('span');
+          span.className = 'reading-word';
+          span.textContent = chunk;
+          fragment.appendChild(span);
+          const previous = words[words.length - 1];
+          if (!previous || previous.start + previous.value.length !== offset) {
+            words.push({start:offset, value:'', spans:[]});
+          }
+          const word = words[words.length - 1];
+          word.spans.push(span);
+          word.value += chunk;
+        } else fragment.appendChild(document.createTextNode(chunk));
+        offset += chunk.length;
       }
       parent.replaceChild(fragment, node);
     }
   }
   wrap(part);
-  const text = part.textContent.trim();
-  let offset = 0, weight = 0;
-  const words = [];
-  for (const span of elements) {
-    const value = span.textContent;
-    const start = text.indexOf(value, offset);
-    if (!words.length || start > offset) words.push({start, spans:[], weight});
-    words[words.length - 1].spans.push(span);
-    weight += 1 + Math.sqrt(value.length) + (/[,;:!?…]$/.test(value) ? 1 : 0);
-    offset = start + value.length;
-  }
-  for (const word of words) word.fraction = word.weight / weight;
+  const leading = part.textContent.length - part.textContent.trimStart().length;
+  for (const word of words) word.start -= leading;
   return words;
 }
 
+function readingTrack(story) {
+  const words = [];
+  let text = '', weight = 0;
+  for (const part of story.querySelectorAll('.reading-part')) {
+    const paragraph = part.textContent.trim();
+    if (!paragraph) continue;
+    if (text) text += '\n';
+    for (const word of readingWords(part)) {
+      word.start += text.length;
+      word.fraction = weight;
+      // У MP3 нет меток слов: учитываем длину и паузы у знаков препинания.
+      weight += 1 + Math.sqrt(word.value.length) + (/[.!?…][”’"»)]*$/.test(word.value) ? 2 : /[,;:]$/.test(word.value) ? 1 : 0);
+      words.push(word);
+    }
+    text += paragraph;
+  }
+  for (const word of words) word.fraction /= weight;
+  return {text, words};
+}
+
 function bindPracticeReader(story, lang, id) {
-  const parts = [...story.querySelectorAll('.reading-part')];
-  const groups = parts.map(readingWords);
-  const words = groups.flat();
-  words.forEach((word, i) => { word.index = i; });
+  const {text, words} = readingTrack(story);
+  if (!words.length) return;
   const bar = document.createElement('div');
   bar.className = 'reading-bar';
   bar.innerHTML = `<button type="button" id="practiceTtsBtn" class="reading-toggle"></button>
@@ -68,38 +70,43 @@ function bindPracticeReader(story, lang, id) {
   story.after(bar);
   const button = bar.querySelector('button');
   const seek = bar.querySelector('input');
-  const count = bar.querySelector('span');
-  seek.max = String(Math.max(0, parts.length - 1));
-  seek.disabled = parts.length < 2;
+  const count = bar.querySelector('.reading-count');
+  seek.max = String(words.length - 1);
+  seek.disabled = words.length < 2;
   const key = 'lc:reading:' + lang + ':' + id.replace(/^history-/, '');
   let google = false, index = 0, playing = false, paused = false, started = false;
-  let dragging = false, resumeAfterSeek = false;
+  let dragging = false, resumeAfterSeek = false, finished = false;
   try { google = localStorage.getItem(key) === 'chirp'; } catch (e) {}
   const pauseIcon = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="10" y="2" width="3.5" height="12" rx="1"/></svg>';
+  function position() {
+    seek.value = String(index);
+    count.textContent = `${index + 1}/${words.length}`;
+    seek.setAttribute('aria-valuetext', count.textContent);
+  }
   function update() {
     const label = t(playing ? 'speech.pause' : paused ? 'speech.resume' : 'practice.listen');
     button.innerHTML = (playing ? pauseIcon : SpeechChoice.speaker) + '<span>' + escape(label) + '</span>';
     SpeechChoice.mark(button, google);
     button.setAttribute('aria-label', label + '. ' + t('speech.hold'));
-    seek.value = String(index);
-    count.textContent = `${index + 1}/${parts.length}`;
-    seek.setAttribute('aria-valuetext', count.textContent);
+    position();
   }
-  let last = -1, timer, mediaTime, elapsed = 0, origin = 0, boundaries = false;
-  function paint(next) {
+  let last = -1, timer, mediaTime, elapsed = 0, origin = 0, boundaries = false, first = 0;
+  function paint(next, scroll = true) {
     if (next === last) return;
     const toggle = (i, name, on) => words[i]?.spans.forEach(span => span.classList.toggle(name, on));
     toggle(last, 'reading-current', false);
     while (last > next) toggle(last--, 'reading-read', false);
     while (last < next) toggle(++last, 'reading-read', true);
     if (next < 0) return;
+    index = next;
+    position();
     toggle(next, 'reading-current', true);
+    if (!scroll) return;
     const rect = words[next].spans[0].getBoundingClientRect(), box = story.getBoundingClientRect();
     if (rect.top < box.top + 6 || rect.bottom > box.bottom - 6) {
       story.scrollTop += rect.top - box.top - Math.max(8, (box.height - rect.height) / 3);
     }
   }
-  function highlight() { paint(groups[index][0].index); }
   function freeze() {
     if (timer != null) {
       clearInterval(timer);
@@ -107,17 +114,22 @@ function bindPracticeReader(story, lang, id) {
       elapsed += performance.now() - origin;
     }
   }
+  function locate(field, value) {
+    let low = first, high = words.length;
+    while (low + 1 < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (words[mid][field] <= value) low = mid;
+      else high = mid;
+    }
+    paint(low);
+  }
   function follow() {
-    if (boundaries || timer != null || groups[index].length < 2) return;
+    if (boundaries || timer != null || first === words.length - 1) return;
     origin = performance.now();
-    const group = groups[index];
-    const duration = group.length * 390 / (Number(state.settings.ttsRate) || .95);
+    const duration = words.length * 390 / (Number(state.settings.ttsRate) || .95);
     timer = setInterval(() => {
-      const progress = mediaTime ? mediaTime() : (elapsed + performance.now() - origin) / duration;
-      if (!Number.isFinite(progress)) return;
-      let current = 0;
-      while (current + 1 < group.length && group[current + 1].fraction <= progress) current++;
-      paint(group[current].index);
+      const progress = mediaTime ? mediaTime() : words[first].fraction + (elapsed + performance.now() - origin) / duration;
+      if (Number.isFinite(progress)) locate('fraction', progress);
     }, 60);
   }
   function reset() {
@@ -127,57 +139,49 @@ function bindPracticeReader(story, lang, id) {
     update();
   }
   function read() {
-    if (!bar.isConnected || !parts[index]) return;
-    const part = parts[index];
-    freeze();
+    if (!bar.isConnected) return;
+    if (finished) { index = 0; finished = false; }
+    stopSpeech();
+    first = index;
     elapsed = 0;
     mediaTime = null;
     boundaries = false;
-    if (!index) paint(-1);
-    SpeechChoice.play(button, part.textContent, lang, google ? 'chirp' : 'system', {
+    playing = true;
+    paused = started = false;
+    paint(index);
+    update();
+    SpeechChoice.play(button, text, lang, google ? 'chirp' : 'system', {
+      fraction: words[first].fraction,
+      wordOffset: words[first].start,
       clock(getTime) { mediaTime = getTime; },
       boundary(offset) {
         if (paused || !started || !Number.isFinite(offset)) return;
-        const group = groups[index];
-        let current = 0;
-        while (current + 1 < group.length && group[current + 1].start <= offset) current++;
-        if (current > 0) { boundaries = true; freeze(); }
-        paint(group[current].index);
+        if (offset > 0) { boundaries = true; freeze(); }
+        locate('start', words[first].start + offset);
       },
       start(usingGoogle) {
         started = true;
         if (usingGoogle) {
           try { localStorage.setItem(key, 'chirp'); } catch (e) {}
         }
-        highlight();
         follow();
       },
       end() {
         freeze();
-        const group = groups[index];
-        paint(group[group.length - 1].index);
-        if (index + 1 >= parts.length) {
-          index = 0;
-          playing = paused = started = false;
-          update();
-          return;
-        }
-        index++;
-        if (paused) { started = false; highlight(); update(); return; }
-        read();
+        paint(words.length - 1);
+        finished = true;
+        playing = paused = started = false;
+        update();
       },
       fallback() { google = false; update(); },
       cancel: reset
     });
-    playing = true;
-    paused = started = false;
-    update();
   }
   function toggle(force) {
     if (force) { google = true; read(); return; }
     if (playing) {
       freeze();
-      if (!started || !SpeechChoice.pause(google)) { stopSpeech(); highlight(); }
+      if (!started || !SpeechChoice.pause(google)) { stopSpeech(); paint(index); }
       playing = false;
       paused = true;
       update();
@@ -189,22 +193,26 @@ function bindPracticeReader(story, lang, id) {
     } else read();
   }
   SpeechChoice.bind(button, toggle);
-  seek.oninput = () => {
-    const next = Number(seek.value);
-    if (!dragging) {
-      dragging = true;
-      resumeAfterSeek = playing;
-      stopSpeech();
-    }
-    index = next;
+  function beginSeek() {
+    if (dragging) return;
+    resumeAfterSeek = playing;
+    stopSpeech();
+    dragging = true;
+    finished = false;
     paused = true;
-    highlight();
+    paint(index, false);
     update();
-  };
-  seek.onchange = () => {
+  }
+  function finishSeek() {
     if (!dragging) return;
     dragging = false;
     if (resumeAfterSeek) read();
+  }
+  seek.oninput = () => {
+    const next = Number(seek.value);
+    beginSeek();
+    paint(next);
   };
+  seek.onchange = finishSeek;
   update();
 }

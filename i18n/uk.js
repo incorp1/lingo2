@@ -247,7 +247,7 @@ window.I18N.uk = {
     "chirp.unstar": "Вилучити з обраного",
     "speech.pause": "Пауза",
     "speech.resume": "Продовжити",
-    "speech.seek": "Перейти до фрази",
+    "speech.seek": "Перейти до слова",
     "speech.hold": "Утримуйте для вибору Google Chirp 3 HD",
     "speech.failed": "Не вдалося відтворити звук",
     "chirp.example": "Прослухати приклад",

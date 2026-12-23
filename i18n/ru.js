@@ -185,7 +185,7 @@ window.I18N.ru = {
     "chirp.unstar": "Убрать из избранного",
     "speech.pause": "Пауза",
     "speech.resume": "Продолжить",
-    "speech.seek": "Перейти к фразе",
+    "speech.seek": "Перейти к слову",
     "speech.hold": "Удерживайте для выбора Google Chirp 3 HD",
     "speech.failed": "Не удалось воспроизвести звук",
     "chirp.example": "Прослушать пример",

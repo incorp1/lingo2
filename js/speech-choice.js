@@ -148,11 +148,11 @@ window.SpeechChoice = (() => {
       hooks.end?.();
     };
     const failed = () => { if (live()) { stopSpeech(); toast(t('speech.failed'), {error:true}); } };
-    const phrase = speechText(text);
+    let phrase = speechText(text);
     if (mode !== 'system') {
       speechLoading(true);
       try {
-        await playChirp(phrase, lang, null, generation, false, {cachedOnly:mode === 'cached', end:finish, error:failed, clock:hooks.clock});
+        await playChirp(phrase, lang, null, generation, false, {cachedOnly:mode === 'cached', end:finish, error:failed, clock:hooks.clock, fraction:hooks.fraction});
         started(true);
         return;
       } catch (error) {
@@ -165,6 +165,7 @@ window.SpeechChoice = (() => {
         }
       } finally { if (live()) speechLoading(false); }
     }
+    if (hooks.wordOffset) phrase = phrase.slice(hooks.wordOffset);
     if (live()) speakSystem(phrase, null, lang, generation, {start:() => started(false), end:finish, error:failed, boundary:hooks.boundary});
   }
   function pause(google) {
