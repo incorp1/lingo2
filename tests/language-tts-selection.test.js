@@ -116,7 +116,7 @@ test("выделение распознаёт норвежские буквы б
   // Все три прежние ASCII-проверки заменены.
   assert.doesNotMatch(selection, /\/\[A-Za-z\]\/\.test/);
   assert.equal((selection.match(/SELECTION_HAS_LETTER\.test/g) || []).length, 3);
-  assert.match(selection, /speak\(word, \{ lang: learningSpeechLocale\(\) \}\)/);
+  assert.match(selection, /SpeechChoice\.play\(\$\('#selectionSpeakBtn'\), word, learningSpeechLocale\(\), google \? 'chirp' : 'cached'\)/);
   // touch-fallback сохранён.
   assert.match(selection, /SELECTION_TOUCH_ID/);
 

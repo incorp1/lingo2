@@ -138,7 +138,7 @@ storage.js → fsrs.js → ai.js → seed.js
 → i18n/uk.js → i18n/ru.js → i18n/en.js → i18n/runtime.js
 → tooltips.js → backup.js
 → js/state.js → js/scheduler.js → js/ui.js → js/study.js
-→ js/decks.js → js/stats.js → js/chirp.js → js/settings.js → js/ai-practice.js
+→ js/decks.js → js/stats.js → js/chirp.js → js/speech-choice.js → js/practice-reader.js → js/settings.js → js/ai-practice.js
 → js/cards.js → js/import-export.js → js/selection.js → js/choices.js
 → js/learning-language.js
 → js/edge-menu.js → js/motion.js → js/app-shell.js

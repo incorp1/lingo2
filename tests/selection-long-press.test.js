@@ -78,10 +78,10 @@ test("окно выделения озвучивает актуальное сл
   const selection = read("js/selection.js");
 
   assert.match(html, /id="selectionSpeakBtn"[\s\S]*?data-i18n-aria-label="selection\.pronounce"/);
-  assert.match(selection, /function pronounceSelection\(\)/);
+  assert.match(selection, /function pronounceSelection\(google = false\)/);
   assert.match(selection, /String\(selectionData\.word/);
-  assert.match(selection, /speak\(word, \{ lang: learningSpeechLocale\(\) \}\)/);
-  assert.match(selection, /speakBtn\.onclick = pronounceSelection/);
+  assert.match(selection, /SpeechChoice\.play\(\$\('#selectionSpeakBtn'\), word, learningSpeechLocale\(\), google \? 'chirp' : 'cached'\)/);
+  assert.match(selection, /SpeechChoice\.bind\(speakBtn, pronounceSelection\)/);
 });
 
 test("перевод выделения использует тот же акцентный цвет, что и поля редактора", () => {

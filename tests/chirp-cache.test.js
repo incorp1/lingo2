@@ -61,6 +61,20 @@ test('Chirp: пример сохраняется после перезапуск
   assert.equal(await api.reserve(0), 2 * sample.length);
 });
 
+test('Перевод: проверка MP3 не вызывает синтез и не списывает символы', async () => {
+  const { api, settings, calls } = setup();
+  assert.equal(await api.cached('throw.', 'en-US'), null);
+  assert.equal(calls.length, 0);
+  await api.audio('throw.', 'en-US');
+  settings.chirpKey = '';
+  assert.equal(await (await api.cached('throw.', 'en-US')).text(), 'ID3');
+  assert.equal(await api.cached('throw.', 'nb-NO'), null);
+  settings.chirpVoiceEn = 'Kore';
+  assert.equal(await api.cached('throw.', 'en-US'), null);
+  assert.equal(calls.length, 1);
+  assert.equal(await api.reserve(0), 6);
+});
+
 test('Chirp: нельзя отправлять текст без учёта', async () => {
   const {api, calls} = setup(null);
   await assert.rejects(api.audio('Hi','en-US',true), /chirp.storage/);
