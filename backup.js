@@ -178,6 +178,11 @@
       out.aiKey = cleanString(raw.aiKey, 10000);
       if (typeof raw.chirpKey === "string") out.chirpKey = cleanString(raw.chirpKey, 10000);
     }
+    out.ttsEngine = raw.ttsEngine === 'chirp' ? 'chirp' : 'system';
+    for (const key of ['chirpVoiceEn', 'chirpVoiceNb']) {
+      out[key] = typeof raw[key] === 'string' && /^[A-Za-z]{2,24}$/.test(raw[key]) ? raw[key] : 'Kore';
+    }
+    out.ttsRate = finiteNumber(raw.ttsRate, 0.95, 0.3, 1.5);
     out.aiModel = cleanString(raw.aiModel, LIMITS.shortText);
     out.aiProvider = enumValue(raw.aiProvider, PROVIDERS, "openai");
     out.aiMode = enumValue(raw.aiMode, AI_MODES, "off");

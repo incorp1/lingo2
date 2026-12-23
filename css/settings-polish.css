@@ -1022,6 +1022,18 @@
   resize: vertical;
 }
 /* Составные контролы занимают всю ширину строки под подписью. */
+.view-settings .voice-picker {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px 10px;
+}
+.view-settings .voice-picker label { grid-column: 1 / -1; }
+.view-settings .voice-picker select { width: 100%; min-width: 0; font-size: 16px; }
+.view-settings .voice-picker .btn { min-height: 44px; min-width: 44px; padding: 0; }
+
 .view-settings .settings-route-panel .settings-row:is(.ai-mode-row, .settings-control-stack, .ai-prompt-list-row, .ai-model-row, .tts-rate-row, .backup-actions) {
   grid-template-columns: minmax(0, 1fr);
 }

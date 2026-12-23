@@ -1,0 +1,52 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { IDBFactory } = require('fake-indexeddb');
+const vm = require('node:vm');
+const fs = require('node:fs');
+
+function setup(indexedDB = new IDBFactory()) {
+  const settings = {chirpKey:'test', chirpVoiceEn:'Leda', chirpVoiceNb:'Fenrir'};
+  const calls = [];
+  const window = {};
+  const fetch = async (_, options) => {
+    calls.push(JSON.parse(options.body).voice.name);
+    return {ok:true, json:async () => ({audioContent:'SUQz'})};
+  };
+  vm.runInNewContext(fs.readFileSync('js/chirp.js', 'utf8'), {
+    window, state:{settings}, indexedDB, navigator:{onLine:true}, fetch,
+    setTimeout, clearTimeout, AbortController, atob, Blob,
+  });
+  return {api:window.LCChirp, calls, settings};
+}
+
+test('Chirp: два клиента не могут одновременно превысить лимит', async () => {
+  const db = new IDBFactory();
+  const a = setup(db).api, b = setup(db).api;
+  await a.reserve(899999);
+  const results = await Promise.allSettled([a.reserve(1), b.reserve(1)]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+  assert.equal(await b.reserve(0), 900000);
+});
+
+test('Chirp: повтор, кэш, смена голоса, разные языки и пробы', async () => {
+  const {api, calls, settings} = setup();
+  const play = () => api.audio('Hi', 'en-US');
+  await Promise.all([play(), play()]);
+  await play();
+  settings.chirpVoiceEn = 'Kore';
+  await play();
+  await api.audio('Hi', 'nb-NO');
+  await api.audio('Hi', 'nb-NO', true);
+  assert.deepEqual(calls, ['en-US-Chirp3-HD-Leda','en-US-Chirp3-HD-Kore','nb-NO-Chirp3-HD-Fenrir','nb-NO-Chirp3-HD-Fenrir']);
+  assert.equal(await api.reserve(0), 8);
+  await api.reserve(899992);
+  assert.equal(await (await play()).text(), 'ID3');
+  await assert.rejects(api.audio('Hi','en-US',true), /chirp.limit/);
+  assert.equal(calls.length, 4);
+});
+
+test('Chirp: нельзя отправлять текст без учёта', async () => {
+  const {api, calls} = setup(null);
+  await assert.rejects(api.audio('Hi','en-US',true), /chirp.storage/);
+  assert.equal(calls.length, 0);
+});

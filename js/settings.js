@@ -349,6 +349,7 @@ function renderSettings() {
   $("#setIntervalMod").value = s.intervalModifier;
   $("#setAutoTTS").checked = !!s.autoTTS;
   if ($("#chirpKey")) $("#chirpKey").value = s.chirpKey || "";
+  window.LCChirp?.render(s);
   const ttsRateInput = $("#setTtsRate");
   if (ttsRateInput) ttsRateInput.value = s.ttsRate;
   updateTtsRateDisplay(s.ttsRate);

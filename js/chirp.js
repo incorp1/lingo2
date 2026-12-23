@@ -2,6 +2,16 @@
   'use strict';
   const endpoint = 'https://texttospeech.googleapis.com/v1/text:synthesize';
   const samples = { 'en-US': 'Good morning. How are you?', 'nb-NO': 'God morgen. Hvordan går det?' };
+  const fields = { 'en-US': 'chirpVoiceEn', 'nb-NO': 'chirpVoiceNb' };
+  const voices = 'Achernar Achird Algenib Algieba Alnilam Aoede Autonoe Callirrhoe Charon Despina Enceladus Erinome Fenrir Gacrux Iapetus Kore Laomedeia Leda Orus Puck Pulcherrima Rasalgethi Sadachbia Sadaltager Schedar Sulafat Umbriel Vindemiatrix Zephyr Zubenelgenubi'.split(' ');
+  const pending = new Map();
+  const limit = 900000;
+  let opening, resetPreview = () => {};
+
+  function voiceFor(settings, lang) {
+    const value = settings[fields[lang]];
+    return voices.includes(value) ? value : 'Kore';
+  }
 
   async function synthesize(text, lang, voice, key, signal) {
     const response = await fetch(endpoint, {
@@ -19,36 +29,138 @@
     return new Blob([bytes], { type: 'audio/mpeg' });
   }
 
+  function database() {
+    if (!opening) opening = new Promise((resolve, reject) => {
+      const request = indexedDB.open('lingo-chirp', 1);
+      const timer = setTimeout(() => reject(new Error('storage')), 4000);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore('mp3');
+        request.result.createObjectStore('usage');
+      };
+      request.onerror = () => { clearTimeout(timer); reject(request.error); };
+      request.onsuccess = () => {
+        clearTimeout(timer);
+        const db = request.result;
+        db.onversionchange = db.onclose = () => { db.close(); opening = null; };
+        resolve(db);
+      };
+    }).catch(error => { opening = null; throw error; });
+    return opening;
+  }
+
+  // Не начинать платный запрос, пока транзакция учёта не подтверждена.
+  async function transaction(store, mode, action) {
+    try {
+      const db = await database();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(store, mode);
+        const result = action(tx.objectStore(store));
+        tx.oncomplete = () => resolve(result?.());
+        tx.onabort = () => reject(tx.error);
+      });
+    } catch { throw new Error('chirp.storage'); }
+  }
+
+  async function reserve(count) {
+    const total = await transaction('usage', count ? 'readwrite' : 'readonly', store => {
+      const month = new Date().toISOString().slice(0, 7);
+      const read = store.get(month);
+      let next;
+      read.onsuccess = () => {
+        next = (read.result ?? 0) + count;
+        if (count && next <= limit) store.put(next, month);
+      };
+      return () => next;
+    });
+    if (total > limit) throw new Error('chirp.limit');
+    return total;
+  }
+
+  async function showUsage() {
+    const label = $('#chirpUsage');
+    if (!label) return;
+    try { label.textContent = t('chirp.usage', { count: (await reserve(0)).toLocaleString() }); }
+    catch { label.textContent = t('chirp.storage'); }
+  }
+
+  async function load(id, text, lang, voice, key, probe) {
+    if (!probe) {
+      const bytes = await transaction('mp3', 'readonly', store => {
+        const read = store.get(id);
+        return () => read.result;
+      });
+      if (bytes?.byteLength) return new Blob([bytes], { type: 'audio/mpeg' });
+    }
+    if (!key || navigator.onLine === false || new Blob([text]).size > 5000) throw new Error('unavailable');
+    const controller = new AbortController();
+    await reserve(Array.from(text).length);
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const blob = await synthesize(text, lang, voice, key, controller.signal);
+      if (!probe) {
+        // ArrayBuffer вместо Blob для IndexedDB старого WebKit.
+        const bytes = await blob.arrayBuffer();
+        await transaction('mp3', 'readwrite', store => { store.put(bytes, id); }).catch(() => {});
+      }
+      return blob;
+    } finally { clearTimeout(timer); }
+  }
+
+  function audio(text, lang, probe = false) {
+    const s = state.settings;
+    const voice = voiceFor(s, lang);
+    const id = JSON.stringify([lang, voice, text]);
+    const token = probe ? 'probe:' + id : id;
+    const key = s.chirpKey.trim();
+    const active = pending.get(token);
+    if (active?.key === key) return active.promise;
+    const promise = load(id, text, lang, voice, key, probe).finally(() => {
+      if (pending.get(token)?.promise === promise) pending.delete(token);
+    });
+    pending.set(token, { key, promise });
+    return promise;
+  }
+
+  function render(s) {
+    $('#ttsEngine').value = s.ttsEngine || 'system';
+    for (const [lang, field] of Object.entries(fields)) {
+      const select = $('#' + field);
+      if (!select.options.length) voices.forEach(name => select.add(new Option(name, name)));
+      select.value = voiceFor(s, lang);
+    }
+    showUsage();
+  }
+
   function bind() {
     const input = $('#chirpKey');
     const status = $('#chirpStatus');
     const player = $('#chirpPreview');
-    let current, url;
-    function reset() {
-      current?.abort();
-      current = null;
+    let job = 0, url;
+    resetPreview = () => {
+      job++;
       player.pause();
       player.hidden = true;
       if (url) URL.revokeObjectURL(url);
       url = null;
       status.textContent = '';
+    };
+    for (const field of ['chirpKey', 'ttsEngine', ...Object.values(fields)]) {
+      const control = $('#' + field);
+      control.addEventListener(field === 'chirpKey' ? 'input' : 'change', () => {
+        resetPreview();
+        state.settings[field] = control.value.trim();
+        markSettingsDirty();
+        save();
+      });
     }
-    input.addEventListener('input', () => {
-      reset();
-      state.settings.chirpKey = input.value.trim();
-      markSettingsDirty();
-      save();
-    });
     async function preview(lang) {
-      reset();
-      const key = input.value.trim();
-      if (!key) { status.textContent = t('chirp.empty'); return; }
-      const job = current = new AbortController();
-      const timer = setTimeout(() => job.abort(), 15000);
+      resetPreview();
+      if (!input.value.trim()) { status.textContent = t('chirp.empty'); return; }
+      const current = job;
       status.textContent = t('chirp.loading');
       try {
-        const blob = await synthesize(samples[lang], lang, 'Kore', key, job.signal);
-        if (job !== current) return;
+        const blob = await audio(samples[lang], lang, true);
+        if (current !== job) return;
         url = URL.createObjectURL(blob);
         player.src = url;
         player.hidden = false;
@@ -56,13 +168,15 @@
         status.textContent = t('chirp.ready');
         await player.play();
       } catch (error) {
-        if (job !== current || error.name === 'NotAllowedError') return;
-        status.textContent = [t('chirp.error'), error.detail].filter(Boolean).join(' ');
-      } finally { clearTimeout(timer); }
+        if (current !== job || error.name === 'NotAllowedError') return;
+        status.textContent = ['chirp.storage', 'chirp.limit'].includes(error.message)
+          ? t(error.message) : [t('chirp.error'), error.detail].filter(Boolean).join(' ');
+      } finally { showUsage(); }
     }
     $('#chirpEn').onclick = () => preview('en-US');
     $('#chirpNb').onclick = () => preview('nb-NO');
-    window.addEventListener('pagehide', reset);
+    window.addEventListener('pagehide', () => resetPreview());
+    render(state.settings);
   }
-  window.LCChirp = { bind, synthesize };
+  window.LCChirp = { bind, render, synthesize, audio, reserve, voiceFor, reset: () => resetPreview() };
 })();
