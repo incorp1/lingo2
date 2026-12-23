@@ -41,6 +41,7 @@ function bindPracticeReader(story, lang, id) {
   function update() {
     const label = t(playing ? 'speech.pause' : paused ? 'speech.resume' : 'practice.listen');
     button.innerHTML = (playing ? pauseIcon : SpeechChoice.speaker) + '<span>' + escape(label) + '</span>';
+    SpeechChoice.mark(button, google);
     button.setAttribute('aria-label', label + '. ' + t('speech.hold'));
     seek.value = String(index);
     count.textContent = `${index + 1}/${parts.length}`;
@@ -78,7 +79,7 @@ function bindPracticeReader(story, lang, id) {
         if (paused) { started = false; highlight(); update(); return; }
         read();
       },
-      fallback() { google = false; },
+      fallback() { google = false; update(); },
       cancel: reset
     });
     playing = true;

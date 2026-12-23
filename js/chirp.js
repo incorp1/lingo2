@@ -104,6 +104,11 @@
     return bytes?.byteLength ? new Blob([bytes], { type: 'audio/mpeg' }) : null;
   }
 
+  async function cachedSpeech(text, lang) {
+    const hit = await cached(text, lang);
+    return hit || (text.endsWith('.') ? cached(text.slice(0, -1), lang) : null);
+  }
+
   async function load(id, text, lang, voice, key, refresh) {
     if (!refresh) {
       const hit = await cached(text, lang, voice);
@@ -171,7 +176,14 @@
     if (select.value !== name) select.value = name;
   }
 
+  function markEngines(s) {
+    const google = s.ttsEngine === 'chirp' && ['en-US', 'nb-NO'].includes(learningSpeechLocale());
+    for (const id of ['ttsPreviewBtn', 'ttsBtn']) window.SpeechChoice?.mark($('#' + id), google);
+    for (const id of ['chirpEn', 'chirpNb']) window.SpeechChoice?.mark($('#' + id), true);
+  }
+
   function render(s) {
+    markEngines(s);
     const engine = $('#ttsEngine');
     if (document.activeElement !== engine && engine.value !== s.ttsEngine) engine.value = s.ttsEngine || 'system';
     for (const lang of Object.keys(fields)) renderVoice(s, lang);
@@ -193,6 +205,7 @@
         const value = control.value.trim();
         if (value === state.settings[field] || (lang && !voices.includes(value))) return;
         persist(field, value);
+        if (field === 'ttsEngine') markEngines(state.settings);
         if (lang) renderVoice(state.settings, lang);
         stopSpeech();
       };
@@ -205,7 +218,10 @@
       const current = speechGeneration;
       speechLoading(true);
       try {
-        await playChirp(samples[lang], lang, state.settings.ttsRate, current, refresh);
+        const button = $('#chirp' + (refresh ? 'Refresh' : '') + (lang === 'en-US' ? 'En' : 'Nb'));
+        const done = () => { if (current === speechGeneration) SpeechChoice.silence(); };
+        await playChirp(samples[lang], lang, state.settings.ttsRate, current, refresh, {end:done, error:done});
+        if (current === speechGeneration) SpeechChoice.indicate(button, true);
       } catch (error) {
         if (current !== speechGeneration) return;
         releaseCardAudio();
@@ -222,5 +238,5 @@
     $('#chirpRefreshNb').onclick = () => preview('nb-NO', true);
     render(state.settings);
   }
-  window.LCChirp = { bind, render, synthesize, audio, cached, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
+  window.LCChirp = { bind, render, synthesize, audio, cached, cachedSpeech, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
 })();

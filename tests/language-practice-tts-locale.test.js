@@ -43,7 +43,7 @@ test('Тап, удержание, пауза, переход и повтор и�
     localStorage: {getItem:key => store.get(key), setItem:(key,value) => store.set(key,value)},
     stopSpeech() { hooks?.cancel(); },
     SpeechChoice: {
-      speaker:'', bind(button, action) { press = action; },
+      speaker:'', mark() {}, bind(button, action) { press = action; },
       play(button, text, lang, mode, callbacks) { events.push([text.trim(),lang,mode]); hooks = callbacks; },
       pause() { events.push('pause'); return true; }, resume() { events.push('resume'); return true; }
     }

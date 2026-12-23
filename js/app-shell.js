@@ -162,7 +162,7 @@ async function playChirp(text, lang, rate, generation, refresh = false, hooks = 
     if (context.state !== 'running') context.resume().catch(() => {});
   } catch (e) { context = null; }
   const blob = hooks.cachedOnly
-    ? await window.LCChirp.cached(text, lang) || await window.LCChirp.cached(text.replace(/\.$/, ''), lang)
+    ? await window.LCChirp.cachedSpeech(text, lang)
     : await window.LCChirp.audio(text, lang, refresh);
   if (!blob) throw new Error('cache-miss');
   if (generation !== speechGeneration) return;
@@ -201,12 +201,15 @@ function speak(text, { rate, lang } = {}) {
   stopSpeech();
   const generation = speechGeneration;
   const locale = lang || detectLang(text);
+  const button = document.getElementById(rate == null ? 'ttsBtn' : 'ttsPreviewBtn');
+  const done = () => { if (generation === speechGeneration) window.SpeechChoice?.silence(); };
+  const indicate = google => { if (generation === speechGeneration) window.SpeechChoice?.indicate(button, google); };
   const fallback = () => {
-    if (generation === speechGeneration) speakSystem(text, rate, locale, generation);
+    if (generation === speechGeneration) speakSystem(text, rate, locale, generation, {start:() => indicate(false), end:done, error:done});
   };
   if (!useChirp(locale)) return fallback();
   speechLoading(true);
-  playChirp(text, locale, rate, generation).catch(() => {
+  playChirp(text, locale, rate, generation, false, {end:done, error:done}).then(() => indicate(true)).catch(() => {
     if (generation !== speechGeneration) return;
     releaseCardAudio();
     fallback();

@@ -284,6 +284,7 @@ function renderStudy() {
   `);
 
   if (changed) {
+    window.SpeechChoice?.mark($('#ttsBtn'), useChirp(learningSpeechLocale()));
     const exampleButton = $('#exampleTtsBtn');
     if (exampleButton) SpeechChoice.bind(exampleButton, google => {
       SpeechChoice.play(exampleButton, normalizedExamples.sentence, learningSpeechLocale(), google ? 'chirp' : 'system');

@@ -9,22 +9,50 @@ window.SpeechChoice = (() => {
   }
   function reset() {
     close();
+    silence();
     const cancel = cancelPlayback;
     cancelPlayback = null;
     cancel?.();
   }
+  let flight, sourceButton, selectionRequest = 0;
+  function mark(button, google) {
+    if (!button) return;
+    button.classList.toggle('chirp-tag', Boolean(google));
+  }
+  async function markSelection(word, lang) {
+    const button = document.getElementById('selectionSpeakBtn');
+    const request = ++selectionRequest;
+    mark(button, false);
+    if (!button || !window.LCChirp) return;
+    try {
+      const hit = await LCChirp.cachedSpeech(speechText(word), lang);
+      if (request === selectionRequest) mark(button, hit);
+    } catch (e) { /* Без IndexedDB тап использует системный голос. */ }
+  }
+  function silence() {
+    flight?.remove();
+    flight = sourceButton = null;
+  }
+  function positionFlight() {
+    if (!flight) return;
+    const rect = sourceButton.getBoundingClientRect();
+    flight.hidden = !rect.width || flight.dataset.paused === "true";
+    flight.style.left = (rect.left + rect.width / 2 - 7) + 'px';
+    flight.style.top = Math.max(20, rect.top + 1) + 'px';
+  }
+  document.addEventListener('scroll', positionFlight, true);
+  window.addEventListener('resize', positionFlight);
   function indicate(button, google) {
-    const rect = button.getBoundingClientRect();
-    if (!rect.width) return;
-    const badge = document.createElement('span');
-    badge.className = 'speech-flight';
-    badge.setAttribute('role', 'status');
-    badge.setAttribute('aria-label', google ? 'Google Chirp 3 HD' : t('chirp.system'));
-    badge.innerHTML = google ? '<b aria-hidden="true">G</b>' : speaker;
-    badge.style.left = `${Math.min(innerWidth - 26, rect.left + rect.width / 2 - 11)}px`;
-    badge.style.top = `${Math.max(50, rect.top + 2)}px`;
-    document.body.appendChild(badge);
-    setTimeout(() => badge.remove(), 1100);
+    silence();
+    if (!button?.isConnected) return;
+    sourceButton = button;
+    flight = document.createElement('span');
+    flight.className = 'speech-flight';
+    flight.setAttribute('role', 'status');
+    flight.setAttribute('aria-label', google ? 'Google Chirp 3 HD' : t('chirp.system'));
+    flight.innerHTML = google ? '<b aria-hidden="true">G</b>' : speaker;
+    positionFlight();
+    document.body.appendChild(flight);
   }
   function show(button, action, keyboard) {
     close();
@@ -106,11 +134,16 @@ window.SpeechChoice = (() => {
     const live = () => generation === speechGeneration;
     const started = google => {
       if (!live()) return;
+      if (button.id === 'selectionSpeakBtn' && document.getElementById('selectionPopoverWord')?.textContent.trim() === text.trim()) {
+        selectionRequest++;
+        mark(button, google);
+      }
       indicate(button, google);
       hooks.start?.(google);
     };
     const finish = () => {
       if (!live()) return;
+      silence();
       cancelPlayback = null;
       hooks.end?.();
     };
@@ -139,11 +172,13 @@ window.SpeechChoice = (() => {
       if (!google) window.speechSynthesis.pause();
       else if (speechSource) return false;
       else cardPlayer.pause();
+      if (flight) { flight.dataset.paused = 'true'; flight.hidden = true; }
       return true;
     } catch (e) { return false; }
   }
   function resume(google) {
     try {
+      if (flight) { delete flight.dataset.paused; positionFlight(); }
       if (!google) window.speechSynthesis.resume();
       else {
         const generation = speechGeneration;
@@ -154,5 +189,5 @@ window.SpeechChoice = (() => {
       return true;
     } catch (e) { return false; }
   }
-  return { bind, play, reset, speaker, pause, resume };
+  return { bind, play, reset, speaker, pause, resume, mark, markSelection, indicate, silence };
 })();

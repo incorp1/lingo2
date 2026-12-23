@@ -491,6 +491,7 @@ function showSelectionPopover(word, rect) {
   const popover = $("#selectionPopover");
   if (!popover) return;
   $("#selectionPopoverWord").textContent = word;
+  window.SpeechChoice?.markSelection(word, learningSpeechLocale());
   const translation = $("#selectionPopoverTranslation");
   translation.hidden = true;
   translation.textContent = "";
