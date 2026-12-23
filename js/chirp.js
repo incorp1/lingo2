@@ -132,31 +132,29 @@
     return Array.isArray(list) ? voices.filter(name => list.includes(name)) : [];
   }
 
-  function renderVoice(s, lang, force = false) {
-    const field = fields[lang];
-    const select = $('#' + field);
-    const star = $('#' + field + 'Star');
-    const pinned = favorites(s, lang);
-    const name = voiceFor(s, lang);
-    // Safari может вызвать перерисовку настроек между input и change.
-    // Не перестраивать активный нативный список и не сбрасывать его прокрутку.
-    if (force || document.activeElement !== select || !select.options.length) {
-      const order = pinned.join(',');
-      if (select.dataset.order !== order) {
-        const options = document.createDocumentFragment();
-        for (const voice of pinned.concat(voices.filter(v => !pinned.includes(v)))) {
-          options.appendChild(new Option((pinned.includes(voice) ? '★ ' : '') + voice, voice));
-        }
-        select.replaceChildren(options);
-        select.dataset.order = order;
+  function voiceActions(control) {
+    const lang = Object.keys(fields).find(code => fields[code] === control.id);
+    if (!lang) return null;
+    const has = name => favorites(state.settings, lang).includes(name);
+    return {
+      has,
+      toggle(name) {
+        if (!voices.includes(name)) return;
+        const list = favorites(state.settings, lang);
+        state.settings[favoriteFields[lang]] = has(name) ? list.filter(v => v !== name) : [...list, name];
+        markSettingsDirty();
+        save();
       }
-      if (select.value !== name) select.value = name;
+    };
+  }
+
+  function renderVoice(s, lang) {
+    const select = $('#' + fields[lang]);
+    if (!select.options.length) {
+      for (const voice of voices) select.add(new Option(voice, voice));
     }
-    const selected = pinned.includes(name);
-    star.textContent = selected ? '★' : '☆';
-    star.setAttribute('aria-pressed', String(selected));
-    star.title = t(selected ? 'chirp.unstar' : 'chirp.star');
-    star.setAttribute('aria-label', `${star.title}: ${name} (${lang})`);
+    const name = voiceFor(s, lang);
+    if (select.value !== name) select.value = name;
   }
 
   function render(s) {
@@ -196,16 +194,7 @@
       };
       control.addEventListener('input', commit);
       control.addEventListener('change', commit);
-      if (lang) {
-        control.addEventListener('blur', commit);
-        $('#' + field + 'Star').onclick = () => {
-          commit();
-          const name = voiceFor(state.settings, lang);
-          const list = favorites(state.settings, lang);
-          persist(favoriteFields[lang], list.includes(name) ? list.filter(v => v !== name) : [...list, name]);
-          renderVoice(state.settings, lang, true);
-        };
-      }
+      if (lang) control.addEventListener('blur', commit);
     }
     async function preview(lang) {
       stopSpeech();
@@ -235,5 +224,5 @@
     window.addEventListener('pagehide', () => resetPreview());
     render(state.settings);
   }
-  window.LCChirp = { bind, render, synthesize, audio, reserve, voiceFor, reset: () => resetPreview() };
+  window.LCChirp = { bind, render, synthesize, audio, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
 })();

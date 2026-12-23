@@ -1026,12 +1026,10 @@
   display: grid;
   width: 100%;
   min-width: 0;
-  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  grid-template-columns: minmax(0, 1fr) 44px;
   align-items: center;
-  gap: 6px;
+  gap: 6px 10px;
 }
-.view-settings .voice-picker .voice-star { font-size: 22px; line-height: 1; color: var(--ink-subtle); }
-.view-settings .voice-picker .voice-star[aria-pressed="true"] { color: var(--accent); }
 .view-settings .voice-picker label { grid-column: 1 / -1; }
 .view-settings .voice-picker select { width: 100%; min-width: 0; font-size: 16px; }
 .view-settings .voice-picker .btn { min-height: 44px; min-width: 44px; padding: 0; }

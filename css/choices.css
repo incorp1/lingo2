@@ -67,6 +67,15 @@
   transform: translateY(-2px) rotate(45deg);
   margin-right: 4px;
 }
+.choice-row .choice-star {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  padding: 0;
+  color: var(--ink-faint);
+  fill: none;
+}
+.choice-row .choice-star[aria-pressed="true"] { color: var(--accent); fill: currentColor; }
 .choice-option:disabled { opacity: .5; cursor: default; }
 @media (hover: hover) {
   .choice-row button:enabled:hover { background: var(--accent-soft); }

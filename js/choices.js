@@ -68,9 +68,28 @@ function bindAppChoices() {
     for (const name of ['input', 'change']) control.dispatchEvent(new Event(name, {bubbles:true}));
   }
 
+  function favoriteButton(actions, name) {
+    const star = document.createElement('button');
+    star.className = 'choice-star';
+    star.type = 'button';
+    star.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.6 15 8.7 21.8 9.7 16.9 14.5 18.1 21.2 12 18 5.9 21.2 7.1 14.5 2.2 9.7 9 8.7Z"/></svg>';
+    function update() {
+      const pinned = actions.has(name);
+      star.title = t(pinned ? 'chirp.unstar' : 'chirp.star');
+      star.setAttribute('aria-label', `${star.title}: ${name}`);
+      star.setAttribute('aria-pressed', String(pinned));
+    }
+    star.onclick = () => { actions.toggle(name); update(); };
+    update();
+    return star;
+  }
+
   function populate() {
     const fragment = document.createDocumentFragment();
-    for (const option of field.options) {
+    const actions = window.LCChirp?.voiceActions(field);
+    const options = [...field.options];
+    if (actions) options.sort((a, b) => Number(actions.has(b.value)) - Number(actions.has(a.value)));
+    for (const option of options) {
       if (option.hidden || option.parentElement.hidden) continue;
       const row = document.createElement('div');
       row.className = 'choice-row';
@@ -82,12 +101,17 @@ function bindAppChoices() {
       button.textContent = option.label;
       button.onclick = () => choose(option);
       row.appendChild(button);
+      if (actions && !button.disabled) row.appendChild(favoriteButton(actions, option.value));
       fragment.appendChild(row);
     }
     items.replaceChildren(fragment);
     if (!items.children.length) return close();
     position();
-    focusItem(items.querySelector('.choice-option[aria-pressed="true"]:enabled') || items.querySelector('button:enabled'));
+    const selected = items.querySelector('.choice-option[aria-pressed="true"]:enabled');
+    const first = items.querySelector('.choice-option:enabled');
+    const pinned = actions && options.some(option => actions.has(option.value));
+    items.scrollTop = 0;
+    focusItem(pinned ? first : selected || first);
   }
 
   function open(control) {
@@ -150,7 +174,9 @@ function bindAppChoices() {
     const buttons = [...items.querySelectorAll(key === 'Tab' ? 'button:enabled' : '.choice-option:enabled')];
     if (!buttons.length) return close();
     const current = document.activeElement;
-    const index = buttons.indexOf(current);
+    const index = buttons.indexOf(key !== 'Tab' && current.classList.contains('choice-star') ? current.previousElementSibling : current);
+    if (key === 'ArrowRight' && current.nextElementSibling?.classList.contains('choice-star')) return focusItem(current.nextElementSibling);
+    if (key === 'ArrowLeft' && current.classList.contains('choice-star')) return focusItem(current.previousElementSibling);
     if (key === 'Enter' || key === ' ') { if (items.contains(current)) current.click(); return; }
     if (typing) {
       const now = Date.now();
