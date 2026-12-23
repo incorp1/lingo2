@@ -181,6 +181,7 @@ window.I18N.ru = {
     "settings.easyBonus": "Прибавка для «Легко» (%)",
     "settings.easyBonus.hint": "Доп. множитель для «Легко». По умолч. 130 (= +30%)",
     "settings.intervalModifier": "Общая скорость повторений (%)",
+    "chirp.example": "Прослушать пример",
     "chirp.engine": "Озвучивание",
     "chirp.system": "Системный голос",
     "chirp.hint": "Chirp отправляет текст в Google. Если запись недоступна, используется системный голос.",

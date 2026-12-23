@@ -8,7 +8,8 @@ function stopVolatileWorkAfterReplacement() {
   undoStack = [];
   if (typeof clearAiSettingsBusyState === "function") clearAiSettingsBusyState();
   if (typeof cancelGlobalAiJob === "function") cancelGlobalAiJob();
-  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  if (typeof stopSpeech === 'function') stopSpeech();
+  else if (window.speechSynthesis) window.speechSynthesis.cancel();
   if (typeof stopStudyCardTimer === "function") stopStudyCardTimer();
 }
 

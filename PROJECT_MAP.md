@@ -41,7 +41,7 @@
 | Перевод/добавление слова долгим нажатием | `js/selection.js` → `bindSelectionLookup`, `translateSelection`, `selectionAddCard` | `ai.js` → `quickTranslate`; `css/features.css` |
 | Голоса Google Chirp 3 HD | `js/chirp.js` → `LCChirp.bind`, `audio`, `reserve` | `ttsEngine`, `chirpVoiceEn`, `chirpVoiceNb` и `ttsRate` в настройках и JSON; отдельная БД `lingo-chirp` (`mp3`, `usage` по UTC) не экспортируется. |
 | Проба Google Chirp 3 HD | `js/chirp.js` → `LCChirp.bind`, `synthesize` | `js/settings.js`, `settings.chirpKey`, `backup.js`, `js/import-export.js`, `tests/chirp.test.js`. Домен Google TTS нужен в обоих `connect-src`: в `index.html` и `_headers`. Полная копия содержит ключ TTS. |
-| Произношение / скорость голоса | `js/app-shell.js` → `speak`, `detectLang` | `js/settings.js` → `commitTtsRate`; `js/study.js` → `autoSpeakRevealedCard` |
+| Произношение / скорость голоса | `js/app-shell.js` → `speak`, `playChirp`, `stopSpeech`, `speakSystem` | `js/settings.js` → `commitTtsRate`; `js/study.js` → `renderStudy` (предзагрузка, `exampleTtsBtn`), `autoSpeakRevealedCard`. Отмена по поколению при навигации, смене языка, импорте и выходе из практики. |
 | Боковой язычок и меню «Учёба» | `js/edge-menu.js` → `bindStudyEdgeMenu`, `openStudyEdgeMenu` | `css/edge-menu.css`; `js/settings.js` → `commitStudyCardModes`, `commitStudyCardFronts` |
 | Анимация появления/смены карточки | `js/motion.js` → `transitionStudyCardOut`, `transitionStudyCardIn` | `css/motion.css`; `js/study.js` → `grade` |
 | Статистика | `js/stats.js` → `renderStats`, `renderHeatmap` | `css/stats-settings.css`; `state.history` |
@@ -133,7 +133,7 @@ storage.js → fsrs.js → ai.js → seed.js
 → i18n/uk.js → i18n/ru.js → i18n/en.js → i18n/runtime.js
 → tooltips.js → backup.js
 → js/state.js → js/scheduler.js → js/ui.js → js/study.js
-→ js/decks.js → js/stats.js → js/settings.js → js/ai-practice.js
+→ js/decks.js → js/stats.js → js/chirp.js → js/settings.js → js/ai-practice.js
 → js/cards.js → js/import-export.js → js/selection.js
 → js/learning-language.js
 → js/edge-menu.js → js/motion.js → js/app-shell.js

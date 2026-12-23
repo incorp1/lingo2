@@ -147,14 +147,14 @@
     for (const field of ['chirpKey', 'ttsEngine', ...Object.values(fields)]) {
       const control = $('#' + field);
       control.addEventListener(field === 'chirpKey' ? 'input' : 'change', () => {
-        resetPreview();
+        stopSpeech();
         state.settings[field] = control.value.trim();
         markSettingsDirty();
         save();
       });
     }
     async function preview(lang) {
-      resetPreview();
+      stopSpeech();
       if (!input.value.trim()) { status.textContent = t('chirp.empty'); return; }
       const current = job;
       status.textContent = t('chirp.loading');

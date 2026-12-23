@@ -182,6 +182,7 @@ window.I18N.en = {
     "settings.easyBonus": "\"Easy\" bonus (%)",
     "settings.easyBonus.hint": "Extra multiplier for \"Easy\". Default 130 (= +30%)",
     "settings.intervalModifier": "Overall review speed (%)",
+    "chirp.example": "Listen to example",
     "chirp.engine": "Speech engine",
     "chirp.system": "System voice",
     "chirp.hint": "Chirp sends text to Google. The system voice is used when audio is unavailable.",

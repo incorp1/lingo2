@@ -99,7 +99,13 @@ function invalidateStudyStage() {
   studyStageKey = "";
 }
 
+let studySpeechKey = '';
 function renderStudy() {
+  const speechKey = JSON.stringify([session?.currentId, session?.currentCardVariantIndex, state.activeLearningLanguage]);
+  if (studySpeechKey !== speechKey) {
+    studySpeechKey = speechKey;
+    if (typeof stopSpeech === 'function') stopSpeech();
+  }
   const stage = $("#cardStage");
   const actions = $("#cardActions");
   const revealEl = $("#revealBar");
@@ -174,6 +180,12 @@ function renderStudy() {
   const card = getCardById(session.currentId);
   if (!card) { next(); return; }
 
+  if (!session.revealed && state.settings.autoTTS && state.settings.ttsEngine === 'chirp' &&
+      document.body.dataset.view === 'study' && !document.hidden) {
+    const lang = learningSpeechLocale();
+    const term = cardEnglishTerm(card);
+    if (term && useChirp(lang)) window.LCChirp.audio(term, lang).catch(() => {});
+  }
   let frontHTML = "", backHTML = "", exampleHTML = "";
   let contextFront = null;
   const deck = getDeckById(card.deckId);
@@ -268,9 +280,15 @@ function renderStudy() {
       <div class="divider"></div>
       <div class="card-example">"${exampleHTML}"</div>
     ` : ""}
+    ${session.revealed && normalizedExamples.sentence ? `<button type="button" class="btn ghost small" id="exampleTtsBtn">▶ ${escape(t('chirp.example'))}</button>` : ''}
   `);
 
   if (changed) {
+    const exampleButton = $('#exampleTtsBtn');
+    if (exampleButton) exampleButton.onclick = event => {
+      event.stopPropagation();
+      speak(normalizedExamples.sentence, { lang: learningSpeechLocale() });
+    };
     $("#undoBtn").onclick = undo;
     const spoiler = $("#pronunciationSpoiler");
     if (spoiler) {

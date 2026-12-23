@@ -540,6 +540,7 @@ function applyOverlayState(next, previous) {
 function applyAppState(candidate, { restoreScroll = true } = {}) {
   const next = normalizeAppState(candidate);
   const previous = currentAppState;
+  if (typeof stopSpeech === 'function' && (previous.view !== next.view || previous.settingsRoute !== next.settingsRoute || previous.overlay !== next.overlay)) stopSpeech();
   currentAppState = next;
   if (next.view !== "decks" && viewingDeckId) closeDeckBrowse();
   $$(".nav-item").forEach(item => {

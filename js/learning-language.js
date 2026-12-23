@@ -35,6 +35,7 @@ function learningLanguageLabel(code) {
 // Cancel every language-bound async job and volatile UI state. Called only
 // after the new selection has been durably written.
 function clearVolatileLanguageContext() {
+  if (typeof stopSpeech === 'function') stopSpeech();
   session = null;
   undoStack = [];
   // The practice draft is per-profile: the in-memory one belongs to the old
@@ -54,6 +55,7 @@ function clearVolatileLanguageContext() {
 // отменены и не возобновятся, поэтому их индикаторы и модалки должны исчезнуть,
 // но session и undoStack прежнего языка остаются валидными.
 function clearCancelledLanguageRuntime() {
+  if (typeof stopSpeech === 'function') stopSpeech();
   if (typeof closeModal === "function") closeModal();
   if (typeof resetPracticeRuntime === "function") resetPracticeRuntime();
   if (typeof invalidateStudyStage === "function") invalidateStudyStage();

@@ -779,6 +779,7 @@ function applyI18NSafe(root) {
 }
 
 function practiceShowStep(step) {
+  if (practiceState.step !== step && typeof stopSpeech === 'function') stopSpeech();
   if (practiceState.step !== step) cancelPracticeCheck("practice navigation");
   practiceState.step = step;
   $("#practiceSetup").hidden  = step !== "setup";
@@ -793,6 +794,7 @@ function practiceShowStep(step) {
 }
 
 function closePractice() {
+  if (typeof stopSpeech === 'function') stopSpeech();
   cancelPracticeCheck("practice closed");
   cancelAiJobsForContext(practiceContextId());
   closeDialog($("#practiceModal"));

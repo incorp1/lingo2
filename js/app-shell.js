@@ -68,8 +68,62 @@ function speakUtterance(u) {
   speechSynthesis.speak(u);
 }
 
+let speechGeneration = 0;
+let speechContext, speechSource;
+
+function stopSpeech() {
+  speechGeneration++;
+  window.LCChirp?.reset();
+  if (speechSource) {
+    try { speechSource.stop(); } catch (e) {}
+    speechSource.disconnect();
+    speechSource = null;
+  }
+  try { window.speechSynthesis?.cancel(); } catch (e) {}
+}
+
+function useChirp(lang) {
+  return state.settings.ttsEngine === 'chirp' && window.LCChirp && (lang === 'en-US' || lang === 'nb-NO');
+}
+
+async function playChirp(text, lang, rate, generation) {
+  // Разблокировать Web Audio непосредственно в обработчике тапа на iOS.
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!speechContext || speechContext.state === 'closed') speechContext = new Context();
+  const context = speechContext;
+  if (context.state !== 'running') await context.resume();
+  if (generation !== speechGeneration) return;
+  const blob = await window.LCChirp.audio(text, lang);
+  if (generation !== speechGeneration) return;
+  const bytes = await blob.arrayBuffer();
+  const buffer = await new Promise((resolve, reject) => context.decodeAudioData(bytes, resolve, reject));
+  if (generation !== speechGeneration) return;
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = Math.min(1.5, Math.max(0.3, Number(rate ?? state.settings.ttsRate) || 0.95));
+  source.connect(context.destination);
+  source.onended = () => {
+    source.disconnect();
+    if (speechSource === source) speechSource = null;
+  };
+  speechSource = source;
+  source.start();
+}
+
 function speak(text, { rate, lang } = {}) {
-  if (!text || !window.speechSynthesis) return;
+  if (!text) return;
+  stopSpeech();
+  const generation = speechGeneration;
+  const locale = lang || detectLang(text);
+  const fallback = () => {
+    if (generation === speechGeneration) speakSystem(text, rate, locale, generation);
+  };
+  if (!useChirp(locale)) return fallback();
+  playChirp(text, locale, rate, generation).catch(fallback);
+}
+
+function speakSystem(text, rate, lang, generation) {
+  if (!window.speechSynthesis) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -87,7 +141,7 @@ function speak(text, { rate, lang } = {}) {
       speechSynthesisVoicesSettled = true;
       let spoken = false;
       const fire = () => {
-        if (spoken) return;
+        if (spoken || generation !== speechGeneration) return;
         spoken = true;
         try { speakUtterance(u); } catch (e) {}
       };
@@ -131,6 +185,7 @@ function renderAll() {
 }
 
 function bindEvents() {
+  window.addEventListener('pagehide', stopSpeech);
   // Robust modal close — works for all modals via event delegation
   document.addEventListener("click", e => {
     if (!e.target.closest) return;
