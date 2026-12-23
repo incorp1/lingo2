@@ -182,6 +182,10 @@
     for (const key of ['chirpVoiceEn', 'chirpVoiceNb']) {
       out[key] = typeof raw[key] === 'string' && /^[A-Za-z]{2,24}$/.test(raw[key]) ? raw[key] : 'Kore';
     }
+    for (const key of ['chirpFavoritesEn', 'chirpFavoritesNb']) {
+      const list = Array.isArray(raw[key]) ? raw[key] : [];
+      out[key] = [...new Set(list.filter(name => typeof name === 'string' && /^[A-Za-z]{2,24}$/.test(name)))].slice(0, 30);
+    }
     out.ttsRate = finiteNumber(raw.ttsRate, 0.95, 0.3, 1.5);
     out.aiModel = cleanString(raw.aiModel, LIMITS.shortText);
     out.aiProvider = enumValue(raw.aiProvider, PROVIDERS, "openai");

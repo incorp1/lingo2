@@ -243,6 +243,8 @@ window.I18N.uk = {
     "settings.easyBonus": "Прибавка для «Легко» (%)",
     "settings.easyBonus.hint": "Додатковий множник для «Легко». За замовч. 130 (= +30%)",
     "settings.intervalModifier": "Загальна швидкість повторень (%)",
+    "chirp.star": "Додати до обраного",
+    "chirp.unstar": "Вилучити з обраного",
     "chirp.example": "Прослухати приклад",
     "chirp.engine": "Озвучування",
     "chirp.system": "Системний голос",

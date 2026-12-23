@@ -696,7 +696,7 @@ function updateSettingsViewport() {
   _settingsViewportFrame = requestAnimationFrame(() => requestAnimationFrame(() => {
     if (document.body.getAttribute("data-view") !== "settings") return;
     const active = document.activeElement;
-    if (active?.matches?.("#view-settings input, #view-settings textarea, #view-settings select")) {
+    if (active?.matches?.("#view-settings input, #view-settings textarea") && opensKeyboard(active)) {
       active.scrollIntoView({ block: "center", inline: "nearest" });
     }
   }));

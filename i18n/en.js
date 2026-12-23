@@ -182,6 +182,8 @@ window.I18N.en = {
     "settings.easyBonus": "\"Easy\" bonus (%)",
     "settings.easyBonus.hint": "Extra multiplier for \"Easy\". Default 130 (= +30%)",
     "settings.intervalModifier": "Overall review speed (%)",
+    "chirp.star": "Add to favorites",
+    "chirp.unstar": "Remove from favorites",
     "chirp.example": "Listen to example",
     "chirp.engine": "Speech engine",
     "chirp.system": "System voice",

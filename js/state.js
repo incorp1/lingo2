@@ -170,6 +170,8 @@ const defaultSettings = {
   ttsEngine: "system",
   chirpVoiceEn: "Kore",
   chirpVoiceNb: "Kore",
+  chirpFavoritesEn: [],
+  chirpFavoritesNb: [],
   aiModel: "",                  // empty -> use provider default
   aiModelCache: {},             // provider -> [model ids] fetched from API
   aiTargetLang: "uk",           // language to translate into
@@ -245,6 +247,8 @@ const SETTINGS_SCHEMA = Object.freeze({
   ttsEngine: { type: "enum", values: ["system", "chirp"] },
   chirpVoiceEn: { type: "string" },
   chirpVoiceNb: { type: "string" },
+  chirpFavoritesEn: { type: "array" },
+  chirpFavoritesNb: { type: "array" },
   aiModel: { type: "string" },
   aiModelCache: { type: "ai-model-cache" },
   aiTargetLang: { type: "enum", values: ["uk", "ru", "en"] },

@@ -125,13 +125,44 @@
     return promise;
   }
 
-  function render(s) {
-    $('#ttsEngine').value = s.ttsEngine || 'system';
-    for (const [lang, field] of Object.entries(fields)) {
-      const select = $('#' + field);
-      if (!select.options.length) voices.forEach(name => select.add(new Option(name, name)));
-      select.value = voiceFor(s, lang);
+  const favoriteFields = { 'en-US': 'chirpFavoritesEn', 'nb-NO': 'chirpFavoritesNb' };
+
+  function favorites(s, lang) {
+    const list = s[favoriteFields[lang]];
+    return Array.isArray(list) ? voices.filter(name => list.includes(name)) : [];
+  }
+
+  function renderVoice(s, lang, force = false) {
+    const field = fields[lang];
+    const select = $('#' + field);
+    const star = $('#' + field + 'Star');
+    const pinned = favorites(s, lang);
+    const name = voiceFor(s, lang);
+    // Safari может вызвать перерисовку настроек между input и change.
+    // Не перестраивать активный нативный список и не сбрасывать его прокрутку.
+    if (force || document.activeElement !== select || !select.options.length) {
+      const order = pinned.join(',');
+      if (select.dataset.order !== order) {
+        const options = document.createDocumentFragment();
+        for (const voice of pinned.concat(voices.filter(v => !pinned.includes(v)))) {
+          options.appendChild(new Option((pinned.includes(voice) ? '★ ' : '') + voice, voice));
+        }
+        select.replaceChildren(options);
+        select.dataset.order = order;
+      }
+      if (select.value !== name) select.value = name;
     }
+    const selected = pinned.includes(name);
+    star.textContent = selected ? '★' : '☆';
+    star.setAttribute('aria-pressed', String(selected));
+    star.title = t(selected ? 'chirp.unstar' : 'chirp.star');
+    star.setAttribute('aria-label', `${star.title}: ${name} (${lang})`);
+  }
+
+  function render(s) {
+    const engine = $('#ttsEngine');
+    if (document.activeElement !== engine && engine.value !== s.ttsEngine) engine.value = s.ttsEngine || 'system';
+    for (const lang of Object.keys(fields)) renderVoice(s, lang);
     showUsage();
   }
 
@@ -148,14 +179,33 @@
       url = null;
       status.textContent = '';
     };
+    function persist(field, value) {
+      state.settings[field] = value;
+      markSettingsDirty();
+      save();
+    }
     for (const field of ['chirpKey', 'ttsEngine', ...Object.values(fields)]) {
       const control = $('#' + field);
-      control.addEventListener(field === 'chirpKey' ? 'input' : 'change', () => {
+      const lang = Object.keys(fields).find(code => fields[code] === field);
+      const commit = () => {
+        const value = control.value.trim();
+        if (value === state.settings[field] || (lang && !voices.includes(value))) return;
+        persist(field, value);
+        if (lang) renderVoice(state.settings, lang);
         stopSpeech();
-        state.settings[field] = control.value.trim();
-        markSettingsDirty();
-        save();
-      });
+      };
+      control.addEventListener('input', commit);
+      control.addEventListener('change', commit);
+      if (lang) {
+        control.addEventListener('blur', commit);
+        $('#' + field + 'Star').onclick = () => {
+          commit();
+          const name = voiceFor(state.settings, lang);
+          const list = favorites(state.settings, lang);
+          persist(favoriteFields[lang], list.includes(name) ? list.filter(v => v !== name) : [...list, name]);
+          renderVoice(state.settings, lang, true);
+        };
+      }
     }
     async function preview(lang) {
       stopSpeech();
