@@ -214,5 +214,82 @@ function bindPracticeReader(story, lang, id) {
     paint(next);
   };
   seek.onchange = finishSeek;
+  bindWordSeek(story, words, () => index, beginSeek, paint, finishSeek);
   update();
+}
+
+// Контейнер текста пересоздаётся с каждым рассказом, в отличие от самого окна.
+function bindWordSeek(story, words, current, begin, paint, finish) {
+  const body = story.querySelector('.practice-story-body') || story;
+  let drag, frame;
+  function start(event, point, pointer) {
+    if (drag || !event.target.closest('.reading-current')) return;
+    if (event.cancelable) event.preventDefault();
+    event.stopPropagation();
+    drag = {pointer, original:current(), x:point.clientX, y:point.clientY};
+    if (pointer !== null) body.setPointerCapture?.(pointer);
+    begin();
+    body.classList.add('reading-seeking');
+  }
+  function draw() {
+    frame = null;
+    if (!drag || !body.isConnected || !body.getClientRects().length) return;
+    const box = story.getBoundingClientRect();
+    const {x, y} = drag;
+    const speed = y < box.top + 26 ? -5 : y > box.bottom - 26 ? 5 : 0;
+    const before = story.scrollTop;
+    if (speed) story.scrollTop += speed;
+    const targetY = Math.max(box.top + 10, Math.min(y, box.bottom - 10));
+    let best = Infinity, next = current();
+    // В промежутках между словами выбираем ближайший фрагмент на той же строке.
+    for (let i = 0; i < words.length; i++) {
+      for (const span of words[i].spans) {
+        for (const rect of Array.from(span.getClientRects())) {
+          const dy = Math.max(0, rect.top - targetY, targetY - rect.bottom);
+          const dx = Math.max(0, rect.left - x, x - rect.right);
+          const score = dy * (box.width + 1) + dx;
+          if (score < best) { best = score; next = i; }
+        }
+      }
+    }
+    paint(next, false);
+    if (story.scrollTop !== before) frame = requestAnimationFrame(draw);
+  }
+  function move(point) {
+    drag.x = point.clientX;
+    drag.y = point.clientY;
+    if (frame == null) frame = requestAnimationFrame(draw);
+  }
+  function end(cancelled) {
+    if (!drag) return;
+    if (frame != null) {
+      cancelAnimationFrame(frame);
+      frame = null;
+      if (!cancelled) draw();
+      if (frame != null) cancelAnimationFrame(frame);
+      frame = null;
+    }
+    if (cancelled) paint(drag.original);
+    drag = null;
+    body.classList.remove('reading-seeking');
+    if (body.isConnected && body.getClientRects().length) finish();
+  }
+  body.addEventListener('touchstart', event => {
+    if (event.touches.length === 1) start(event, event.touches[0], null);
+    else end(true);
+  }, {passive:false});
+  body.addEventListener('touchmove', event => {
+    if (drag?.pointer !== null || event.touches.length !== 1) return;
+    if (event.cancelable) event.preventDefault();
+    move(event.touches[0]);
+  }, {passive:false});
+  body.addEventListener('touchend', () => { if (drag?.pointer === null) end(false); });
+  body.addEventListener('touchcancel', () => { if (drag?.pointer === null) end(true); });
+  body.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' && event.button === 0) start(event, event, event.pointerId);
+  });
+  body.addEventListener('pointermove', event => { if (drag?.pointer === event.pointerId) move(event); });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    body.addEventListener(type, event => { if (drag?.pointer === event.pointerId) end(type !== 'pointerup'); });
+  }
 }

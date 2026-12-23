@@ -640,7 +640,7 @@ function bindSelectionLookup() {
       cancelSelectionGesture();
       return;
     }
-    if (event.target.closest?.("#selectionPopover, .speech-choice")) return;
+    if (event.target.closest?.("#selectionPopover, .speech-choice, .reading-current")) return;
     const zone = lookupZoneAt(event.target);
     const point = touchGesturePoint(event);
     if (!zone || !point) {
