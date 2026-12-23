@@ -19,7 +19,9 @@ function bindAppChoices() {
     return select && !select.disabled && select.size <= 1 ? select : null;
   }
 
-  function close(restore = true) {
+  // В Safari на iOS focus() из обработчика тапа открывает системный picker.
+  // Возвращаем фокус только при закрытии с клавиатуры.
+  function close(restore = false) {
     if (!field) return;
     const old = field;
     field = null;
@@ -58,12 +60,13 @@ function bindAppChoices() {
     else if (bottom > items.scrollTop + items.clientHeight) items.scrollTop = bottom - items.clientHeight;
   }
 
-  function choose(option) {
+  const optionByButton = new WeakMap();
+  function choose(option, keyboard = false) {
     const control = field;
     if (!control || control.disabled || option.closest('select') !== control || option.matches(':disabled')) return;
     const changed = control.selectedIndex !== option.index;
     control.selectedIndex = option.index;
-    close();
+    close(keyboard);
     if (!changed) return;
     for (const name of ['input', 'change']) control.dispatchEvent(new Event(name, {bubbles:true}));
   }
@@ -99,6 +102,7 @@ function bindAppChoices() {
       button.disabled = option.matches(':disabled');
       button.setAttribute('aria-pressed', String(option.selected));
       button.textContent = option.label;
+      optionByButton.set(button, option);
       button.onclick = () => choose(option);
       row.appendChild(button);
       if (actions && !button.disabled) row.appendChild(favoriteButton(actions, option.value));
@@ -138,6 +142,12 @@ function bindAppChoices() {
     const point = event.touches[0];
     touch = event.touches.length === 1 && target(event) ? {x:point.clientX, y:point.clientY, field:target(event)} : null;
   }, {capture:true, passive:true});
+  document.addEventListener('touchcancel', () => { touch = null; }, true);
+  document.addEventListener('touchmove', event => {
+    if (!touch) return;
+    const point = event.touches[0];
+    if (event.touches.length !== 1 || Math.hypot(point.clientX - touch.x, point.clientY - touch.y) > 9) touch = null;
+  }, {capture:true, passive:true});
   document.addEventListener('touchend', event => {
     const start = touch;
     touch = null;
@@ -170,14 +180,20 @@ function bindAppChoices() {
       open(control);
       if (!field || !typing) return;
     }
-    if (key === 'Escape') return close();
+    if (key === 'Escape') return close(true);
     const buttons = [...items.querySelectorAll(key === 'Tab' ? 'button:enabled' : '.choice-option:enabled')];
     if (!buttons.length) return close();
     const current = document.activeElement;
     const index = buttons.indexOf(key !== 'Tab' && current.classList.contains('choice-star') ? current.previousElementSibling : current);
     if (key === 'ArrowRight' && current.nextElementSibling?.classList.contains('choice-star')) return focusItem(current.nextElementSibling);
     if (key === 'ArrowLeft' && current.classList.contains('choice-star')) return focusItem(current.previousElementSibling);
-    if (key === 'Enter' || key === ' ') { if (items.contains(current)) current.click(); return; }
+    if (key === 'Enter' || key === ' ') {
+      if (!items.contains(current) || current.disabled) return;
+      const option = optionByButton.get(current);
+      if (option) choose(option, true);
+      else current.click();
+      return;
+    }
     if (typing) {
       const now = Date.now();
       prefix = (now - lastKey < 650 ? prefix : '') + key.toLocaleLowerCase();
