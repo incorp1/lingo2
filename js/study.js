@@ -285,10 +285,9 @@ function renderStudy() {
 
   if (changed) {
     const exampleButton = $('#exampleTtsBtn');
-    if (exampleButton) exampleButton.onclick = event => {
-      event.stopPropagation();
-      speak(normalizedExamples.sentence, { lang: learningSpeechLocale() });
-    };
+    if (exampleButton) SpeechChoice.bind(exampleButton, google => {
+      SpeechChoice.play(exampleButton, normalizedExamples.sentence, learningSpeechLocale(), google ? 'chirp' : 'system');
+    });
     $("#undoBtn").onclick = undo;
     const spoiler = $("#pronunciationSpoiler");
     if (spoiler) {

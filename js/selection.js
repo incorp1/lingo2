@@ -514,10 +514,10 @@ function hideSelectionPopover() {
   selectionTranslateRequestId++;
 }
 
-function pronounceSelection() {
+function pronounceSelection(google = false) {
   const word = String(selectionData.word || $("#selectionPopoverWord")?.textContent || "").trim();
   if (!word || $("#selectionPopover")?.hidden) return;
-  speak(word, { lang: learningSpeechLocale() });
+  SpeechChoice.play($('#selectionSpeakBtn'), word, learningSpeechLocale(), google ? 'chirp' : 'cached');
 }
 
 async function translateSelection() {
@@ -639,7 +639,7 @@ function bindSelectionLookup() {
       cancelSelectionGesture();
       return;
     }
-    if (event.target.closest?.("#selectionPopover")) return;
+    if (event.target.closest?.("#selectionPopover, .speech-choice")) return;
     const zone = lookupZoneAt(event.target);
     const point = touchGesturePoint(event);
     if (!zone || !point) {
@@ -653,7 +653,7 @@ function bindSelectionLookup() {
     // Touch input is fully handled by the touch listeners above.
     if (event.pointerType === "touch") return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (event.target.closest("#selectionPopover")) return;
+    if (event.target.closest("#selectionPopover, .speech-choice")) return;
     const zone = lookupZoneAt(event.target);
     if (!zone) {
       if (lookupSelection) clearLookupSelection();
@@ -723,7 +723,7 @@ function bindSelectionLookup() {
   });
 
   document.addEventListener("click", event => {
-    if (event.target.closest("#selectionPopover")) return;
+    if (event.target.closest("#selectionPopover, .speech-choice")) return;
     /* A click that directly follows a finished hold gesture belongs to that
        gesture (the release of the press that opened the popover) — skip it. */
     if (Date.now() - selectionHoldEndedAt < 600) return;
@@ -761,7 +761,7 @@ function bindSelectionLookup() {
   const speakBtn = $("#selectionSpeakBtn");
   const translateBtn = $("#selectionTranslateBtn");
   const addBtn = $("#selectionAddBtn");
-  if (speakBtn) speakBtn.onclick = pronounceSelection;
+  if (speakBtn) SpeechChoice.bind(speakBtn, pronounceSelection);
   if (translateBtn) translateBtn.onclick = translateSelection;
   if (addBtn) addBtn.onclick = selectionAddCard;
 }

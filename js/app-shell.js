@@ -107,18 +107,23 @@ function prepareCardAudio() {
   cardPlayer.play().catch(() => {});
 }
 
-async function startCardAudio(blob, rate, generation) {
+async function startCardAudio(blob, rate, generation, hooks) {
   if (!cardPlayer) throw new Error('audio');
   releaseCardAudio();
   cardUrl = URL.createObjectURL(blob);
   cardPlayer.src = cardUrl;
   cardPlayer.playbackRate = rate;
-  cardPlayer.onended = releaseCardAudio;
+  cardPlayer.onended = () => {
+    if (generation !== speechGeneration) return;
+    releaseCardAudio();
+    hooks.end?.();
+  };
   let timeout;
   try {
     await Promise.race([cardPlayer.play(), new Promise((_, reject) => {
       timeout = setTimeout(() => reject(new Error('timeout')), 2500);
     })]);
+    if (generation === speechGeneration) cardPlayer.onerror = hooks.error || null;
   } catch (error) {
     if (generation === speechGeneration) releaseCardAudio();
     throw error;
@@ -127,6 +132,7 @@ async function startCardAudio(blob, rate, generation) {
 
 function stopSpeech() {
   speechGeneration++;
+  window.SpeechChoice?.reset();
   speechLoading(false);
   releaseCardAudio();
   window.LCChirp?.reset();
@@ -142,7 +148,7 @@ function useChirp(lang) {
   return state.settings.ttsEngine === 'chirp' && window.LCChirp && (lang === 'en-US' || lang === 'nb-NO');
 }
 
-async function playChirp(text, lang, rate, generation, refresh = false) {
+async function playChirp(text, lang, rate, generation, refresh = false, hooks = {}) {
   try { prepareCardAudio(); } catch (e) { releaseCardAudio(); }
   // Сразу запросить и резервный Web Audio, но не блокировать синтез ожиданием resume().
   let context;
@@ -152,11 +158,14 @@ async function playChirp(text, lang, rate, generation, refresh = false) {
     context = speechContext;
     if (context.state !== 'running') context.resume().catch(() => {});
   } catch (e) { context = null; }
-  const blob = await window.LCChirp.audio(text, lang, refresh);
+  const blob = hooks.cachedOnly
+    ? await window.LCChirp.cached(text, lang) || await window.LCChirp.cached(text.replace(/\.$/, ''), lang)
+    : await window.LCChirp.audio(text, lang, refresh);
+  if (!blob) throw new Error('cache-miss');
   if (generation !== speechGeneration) return;
   const speed = Math.min(1.5, Math.max(0.3, Number(rate ?? state.settings.ttsRate) || 0.95));
   try {
-    await startCardAudio(blob, speed, generation);
+    await startCardAudio(blob, speed, generation, hooks);
     return;
   } catch (error) {
     if (generation !== speechGeneration) return;
@@ -172,6 +181,7 @@ async function playChirp(text, lang, rate, generation, refresh = false) {
   source.onended = () => {
     source.disconnect();
     if (speechSource === source) speechSource = null;
+    if (generation === speechGeneration) hooks.end?.();
   };
   speechSource = source;
   source.start();
@@ -202,11 +212,14 @@ function speak(text, { rate, lang } = {}) {
   });
 }
 
-function speakSystem(text, rate, lang, generation) {
-  if (!window.speechSynthesis) return;
+function speakSystem(text, rate, lang, generation, hooks = {}) {
+  if (!window.speechSynthesis) return hooks.error?.();
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
+    if (hooks.start) u.onstart = hooks.start;
+    if (hooks.end) u.onend = hooks.end;
+    if (hooks.error) u.onerror = hooks.error;
     u.lang = lang || detectLang(text);
     const configuredRate = Number(rate ?? state?.settings?.ttsRate ?? 0.95);
     u.rate = Math.min(1.5, Math.max(0.3, Number.isFinite(configuredRate) ? configuredRate : 0.95));
@@ -223,7 +236,7 @@ function speakSystem(text, rate, lang, generation) {
       const fire = () => {
         if (spoken || generation !== speechGeneration) return;
         spoken = true;
-        try { speakUtterance(u); } catch (e) {}
+        try { speakUtterance(u); } catch (e) { hooks.error?.(); }
       };
       speechSynthesis.addEventListener("voiceschanged", fire, { once: true });
       // Never stay silent if the event never arrives on this platform.
@@ -231,7 +244,7 @@ function speakSystem(text, rate, lang, generation) {
       return;
     }
     speakUtterance(u);
-  } catch (e) {}
+  } catch (e) { hooks.error?.(); }
 }
 
 function detectLang(text) {

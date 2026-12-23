@@ -184,6 +184,8 @@ window.I18N.en = {
     "settings.intervalModifier": "Overall review speed (%)",
     "chirp.star": "Add to favorites",
     "chirp.unstar": "Remove from favorites",
+    "speech.hold": "Hold to choose Google Chirp 3 HD",
+    "speech.failed": "Audio playback failed",
     "chirp.example": "Listen to example",
     "chirp.engine": "Speech engine",
     "chirp.system": "System voice",

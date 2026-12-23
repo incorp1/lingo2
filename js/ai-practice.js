@@ -940,8 +940,8 @@ function renderPracticeStory() {
   /* Practice text is always written in the active learning language, so the
      locale must be explicit — detectLang() heuristics mistake accent-free
      Norwegian for English and read it with an en voice. */
-  $("#practiceTtsBtn").onclick = () =>
-    speak(p.text.replace(/\*\*/g, ""), { lang: learningSpeechLocale() });
+  const listen = $('#practiceTtsBtn');
+  SpeechChoice.bind(listen, google => SpeechChoice.play(listen, p.text.replace(/\*\*/g, ''), learningSpeechLocale(), google ? 'chirp' : 'system'));
 
   // Questions
   const qWrap = $("#practiceQuestions");

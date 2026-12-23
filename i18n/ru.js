@@ -183,6 +183,8 @@ window.I18N.ru = {
     "settings.intervalModifier": "Общая скорость повторений (%)",
     "chirp.star": "Добавить в избранное",
     "chirp.unstar": "Убрать из избранного",
+    "speech.hold": "Удерживайте для выбора Google Chirp 3 HD",
+    "speech.failed": "Не удалось воспроизвести звук",
     "chirp.example": "Прослушать пример",
     "chirp.engine": "Озвучивание",
     "chirp.system": "Системный голос",

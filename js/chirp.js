@@ -96,13 +96,18 @@
     catch { label.textContent = t('chirp.storage'); }
   }
 
+  async function cached(text, lang, voice = voiceFor(state.settings, lang)) {
+    const bytes = await transaction('mp3', 'readonly', store => {
+      const read = store.get(JSON.stringify([lang, voice, text]));
+      return () => read.result;
+    });
+    return bytes?.byteLength ? new Blob([bytes], { type: 'audio/mpeg' }) : null;
+  }
+
   async function load(id, text, lang, voice, key, refresh) {
     if (!refresh) {
-      const bytes = await transaction('mp3', 'readonly', store => {
-        const read = store.get(id);
-        return () => read.result;
-      });
-      if (bytes?.byteLength) return new Blob([bytes], { type: 'audio/mpeg' });
+      const hit = await cached(text, lang, voice);
+      if (hit) return hit;
     }
     if (!key) throw new Error('chirp.empty');
     if (navigator.onLine === false || new Blob([text]).size > 5000) throw new Error('unavailable');
@@ -217,5 +222,5 @@
     $('#chirpRefreshNb').onclick = () => preview('nb-NO', true);
     render(state.settings);
   }
-  window.LCChirp = { bind, render, synthesize, audio, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
+  window.LCChirp = { bind, render, synthesize, audio, cached, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
 })();
