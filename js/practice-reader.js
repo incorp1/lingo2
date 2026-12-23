@@ -59,6 +59,87 @@ function readingTrack(story) {
   return {text, words};
 }
 
+// Временная шкала в долях исходного MP3, независимо от скорости проигрывания.
+function readingAudioMarks(buffer, words) {
+  const samples = buffer.getChannelData(0);
+  const step = Math.max(1, Math.round(buffer.sampleRate / 100));
+  const energy = new Float32Array(Math.ceil(samples.length / step));
+  let peak = 0;
+  for (let frame = 0; frame < energy.length; frame++) {
+    let sum = 0;
+    const end = Math.min(samples.length, (frame + 1) * step);
+    for (let j = frame * step; j < end; j += 2) sum += samples[j] * samples[j];
+    energy[frame] = Math.sqrt(sum / step);
+    peak = Math.max(peak, energy[frame]);
+  }
+  if (!peak || energy.length < words.length * 3) return null;
+  const quiet = peak * .026;
+  let start = 0, end = energy.length;
+  while (start < end && energy[start] < quiet) start++;
+  while (end > start && energy[end - 1] < quiet) end--;
+  if (end - start < words.length * 3) return null;
+
+  // Накапливаем время звучащей речи без длинных пауз.
+  const voiced = [], gaps = [];
+  for (let i = start; i < end;) {
+    if (energy[i] >= quiet) { voiced.push(i++); continue; }
+    const from = i;
+    while (i < end && energy[i] < quiet) i++;
+    if (i - from >= 6) gaps.push({at:voiced.length, length:i - from});
+    else for (let j = from; j < i; j++) voiced.push(j);
+  }
+  if (voiced.length < words.length * 3) return null;
+  const weights = [0];
+  const breaks = [];
+  words.forEach(({value}, i) => {
+    const letters = value.replace(/[^\p{L}\p{N}]/gu, '');
+    const syllables = (letters.match(/[aeiouyæøå]+/gi) || []).length;
+    weights.push(weights[i] + .65 + .19 * letters.length + .48 * syllables);
+    if (i + 1 < words.length && /[.!?…,:;][”’"»)]*$/.test(value)) {
+      breaks.push({index:i + 1, strong:/[.!?…]/.test(value)});
+    }
+  });
+  const total = weights[words.length];
+  const anchors = [{index:0, at:0}];
+  // Согласуем ближайшие паузы с границами предложений, не исключая пропуски.
+  for (const {index, strong} of breaks) {
+    const prev = anchors[anchors.length - 1];
+    const expected = prev.at + (voiced.length - prev.at) * (weights[index] - weights[prev.index]) / (total - weights[prev.index]);
+    const tolerance = Math.min(160, 22 + (expected - prev.at) * .22);
+    let best, cost = 1;
+    for (const gap of gaps) {
+      if (gap.at <= prev.at || gap.length < (strong ? 13 : 8)) continue;
+      if (gap.at > expected + tolerance) break;
+      const score = Math.abs(gap.at - expected) / tolerance + Math.max(0, 1 - gap.length / (strong ? 32 : 17)) * .55;
+      if (score < cost) { best = gap.at; cost = score; }
+    }
+    if (best && best - prev.at >= 3 * (index - prev.index) && voiced.length - best >= 3 * (words.length - index)) {
+      anchors.push({index, at:best});
+    }
+  }
+  anchors.push({index:words.length, at:voiced.length});
+  const marks = [0];
+  for (let a = 1; a < anchors.length; a++) {
+    const left = anchors[a - 1], right = anchors[a];
+    const scale = (right.at - left.at) / (weights[right.index] - weights[left.index]);
+    const point = i => left.at + (weights[i] - weights[left.index]) * scale;
+    for (let i = Math.max(1, left.index); i < right.index; i++) {
+      const center = point(i);
+      const radius = i === left.index ? 0 : Math.min(12, .42 * Math.min(center - point(i - 1), point(i + 1) - center));
+      let chosen = Math.round(center), best = Infinity;
+      for (let j = Math.ceil(center - radius); j <= center + radius; j++) {
+        const frame = voiced[j];
+        const score = (energy[frame - 1] + energy[frame - 2]) / peak + .18 * Math.abs(j - center) / (radius || 1);
+        if (score < best) { best = score; chosen = j; }
+      }
+      const mark = voiced[chosen] * step / samples.length;
+      if (!(mark > marks[i - 1] && mark < 1)) return null;
+      marks.push(mark);
+    }
+  }
+  return marks;
+}
+
 function bindPracticeReader(story, lang, id) {
   const {text, words} = readingTrack(story);
   if (!words.length) return;
@@ -129,7 +210,7 @@ function bindPracticeReader(story, lang, id) {
     const duration = words.length * 390 / (Number(state.settings.ttsRate) || .95);
     timer = setInterval(() => {
       const progress = mediaTime ? mediaTime() : words[first].fraction + (elapsed + performance.now() - origin) / duration;
-      if (Number.isFinite(progress)) locate('fraction', progress);
+      if (Number.isFinite(progress)) locate(mediaTime && marks ? 'audio' : 'fraction', progress);
     }, 60);
   }
   function reset() {
@@ -137,6 +218,17 @@ function bindPracticeReader(story, lang, id) {
     paint(-1);
     playing = paused = started = false;
     update();
+  }
+  let timingKey, marks;
+  function audioPosition(key, buffer) {
+    if (buffer) {
+      marks = readingAudioMarks(buffer, words);
+      timingKey = key;
+    }
+    if (key !== timingKey) marks = null;
+    if (!marks) return null;
+    words.forEach((word, i) => { word.audio = marks[i]; });
+    return marks[first];
   }
   function read() {
     if (!bar.isConnected) return;
@@ -151,6 +243,7 @@ function bindPracticeReader(story, lang, id) {
     paint(index);
     update();
     SpeechChoice.play(button, text, lang, google ? 'chirp' : 'system', {
+      audioPosition,
       fraction: words[first].fraction,
       wordOffset: words[first].start,
       clock(getTime) { mediaTime = getTime; },

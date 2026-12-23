@@ -152,7 +152,7 @@ window.SpeechChoice = (() => {
     if (mode !== 'system') {
       speechLoading(true);
       try {
-        await playChirp(phrase, lang, null, generation, false, {cachedOnly:mode === 'cached', end:finish, error:failed, clock:hooks.clock, fraction:hooks.fraction});
+        await playChirp(phrase, lang, null, generation, false, {cachedOnly:mode === 'cached', end:finish, error:failed, clock:hooks.clock, fraction:hooks.fraction, audioPosition:hooks.audioPosition});
         started(true);
         return;
       } catch (error) {

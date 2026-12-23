@@ -175,6 +175,24 @@ async function playChirp(text, lang, rate, generation, refresh = false, hooks = 
   if (!blob) throw new Error('cache-miss');
   if (generation !== speechGeneration) return;
   const speed = Math.min(1.5, Math.max(0.3, Number(rate ?? state.settings.ttsRate) || 0.95));
+  const decode = async () => {
+    const bytes = await blob.arrayBuffer();
+    return new Promise((resolve, reject) => context.decodeAudioData(bytes, resolve, reject));
+  };
+  let decoded;
+  if (hooks.audioPosition && context) {
+    const key = [lang, window.LCChirp.voiceFor(state.settings, lang), blob.size].join(':');
+    try {
+      let position = hooks.audioPosition(key);
+      if (position == null) {
+        decoded = await decode();
+        if (generation !== speechGeneration) return;
+        position = hooks.audioPosition(key, decoded);
+      }
+      if (position != null) hooks.fraction = position;
+    } catch { /* Без декодера остаётся расчёт по тексту. */ }
+    if (generation !== speechGeneration) return;
+  }
   try {
     await startCardAudio(blob, speed, generation, hooks);
     if (generation === speechGeneration) hooks.clock?.(() => cardPlayer.currentTime / cardPlayer.duration);
@@ -183,8 +201,7 @@ async function playChirp(text, lang, rate, generation, refresh = false, hooks = 
     if (generation !== speechGeneration) return;
     if (context?.state !== 'running') throw error;
   }
-  const bytes = await blob.arrayBuffer();
-  const buffer = await new Promise((resolve, reject) => context.decodeAudioData(bytes, resolve, reject));
+  const buffer = decoded || await decode();
   if (generation !== speechGeneration) return;
   const source = context.createBufferSource();
   source.buffer = buffer;
