@@ -180,7 +180,7 @@
     }
     out.ttsEngine = raw.ttsEngine === 'chirp' ? 'chirp' : 'system';
     for (const key of ['chirpVoiceEn', 'chirpVoiceNb']) {
-      out[key] = typeof raw[key] === 'string' && /^[A-Za-z]{2,24}$/.test(raw[key]) ? raw[key] : 'Kore';
+      out[key] = typeof raw[key] === 'string' && /^[A-Za-z]{2,24}$/.test(raw[key]) ? raw[key] : 'Autonoe';
     }
     for (const key of ['chirpFavoritesEn', 'chirpFavoritesNb']) {
       const list = Array.isArray(raw[key]) ? raw[key] : [];

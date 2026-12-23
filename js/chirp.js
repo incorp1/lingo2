@@ -10,7 +10,7 @@
 
   function voiceFor(settings, lang) {
     const value = settings[fields[lang]];
-    return voices.includes(value) ? value : 'Kore';
+    return voices.includes(value) ? value : 'Autonoe';
   }
 
   async function synthesize(text, lang, voice, key, signal) {
@@ -211,7 +211,12 @@
     markEngines(s);
     const engine = $('#ttsEngine');
     if (document.activeElement !== engine && engine.value !== s.ttsEngine) engine.value = s.ttsEngine || 'system';
-    for (const lang of Object.keys(fields)) renderVoice(s, lang);
+    const active = learningSpeechLocale();
+    for (const lang of Object.keys(fields)) {
+      const picker = $('#' + fields[lang]).closest('.voice-picker');
+      picker.hidden = lang !== active;
+      if (!picker.hidden) renderVoice(s, lang);
+    }
     showUsage();
   }
 

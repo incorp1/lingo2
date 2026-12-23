@@ -168,8 +168,8 @@ const defaultSettings = {
   aiKey: "",
   chirpKey: "",
   ttsEngine: "system",
-  chirpVoiceEn: "Kore",
-  chirpVoiceNb: "Kore",
+  chirpVoiceEn: "Autonoe",
+  chirpVoiceNb: "Autonoe",
   chirpFavoritesEn: [],
   chirpFavoritesNb: [],
   aiModel: "",                  // empty -> use provider default
