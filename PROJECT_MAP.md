@@ -256,6 +256,8 @@ UI-оценка: `0=Again`, `1=Hard`, `2=Good`, `3=Easy`; `FSRS.schedule` пол
 
 ## 6. Выпуск PWA
 
+Cloudflare Workers Static Assets: `npx wrangler deploy` читает `wrangler.jsonc` (eng0002). Встроенная команда копирует файлы PWA в `.wrangler/site` без сборщика и серверного кода. Новые типы ресурсов в корне добавлять в команду копирования. Не удалять конфигурацию: автонастройка Wrangler 4.177.0 создаёт несовместимый с pnpm 9 workspace. Проверка в чистой копии: `pnpm install --frozen-lockfile`, `npx wrangler deploy --dry-run`.
+
 
 **Только при выпуске изменений приложения, не для правки Markdown.**
 

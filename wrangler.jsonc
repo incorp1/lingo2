@@ -1,0 +1,10 @@
+{
+  "name": "eng0002",
+  "compatibility_date": "2026-12-17",
+  "build": {
+    "command": "mkdir -p .wrangler/site && cp -R css js i18n *.js index.html manifest.webmanifest icon-*.png select-arrow.png VERSION _headers .wrangler/site/"
+  },
+  "assets": {
+    "directory": "./.wrangler/site"
+  }
+}
