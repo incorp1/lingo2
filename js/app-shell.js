@@ -141,7 +141,10 @@ function stopSpeech() {
     speechSource.disconnect();
     speechSource = null;
   }
-  try { window.speechSynthesis?.cancel(); } catch (e) {}
+  try {
+    window.speechSynthesis?.cancel();
+    if (window.speechSynthesis?.paused) window.speechSynthesis.resume();
+  } catch (e) {}
 }
 
 function useChirp(lang) {

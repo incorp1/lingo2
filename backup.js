@@ -519,6 +519,7 @@
     const payload = isRecord(raw.payload) ? raw.payload : {};
     const feedback = isRecord(raw.feedback) ? raw.feedback : null;
     return {
+      id: cleanString(raw.id, LIMITS.shortText),
       step: enumValue(raw.step, new Set(["setup", "run", "result"]), "setup"),
       period: enumValue(raw.period, new Set(["last", "days", "all"]), "last"),
       selectedIds: Array.isArray(raw.selectedIds) ? [...new Set(raw.selectedIds.map(cleanId).filter(id => cardIds.has(id)))].slice(0, 1000) : [],

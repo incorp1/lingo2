@@ -456,6 +456,7 @@ function practiceContextId() {
 
 function practiceSnapshot() {
   return {
+    id: practiceState.id || "",
     step: practiceState.step || "setup",
     period: practiceState.period || "last",
     selectedIds: practiceState.selectedIds ? [...practiceState.selectedIds] : [],
@@ -500,6 +501,7 @@ function restorePracticeDraft() {
   const draft = (state && state.practiceDraft) || profileDraft;
   if (!draft) return false;
   practiceState = {
+    id: typeof draft.id === "string" ? draft.id : "",
     step: draft.step || "setup",
     period: draft.period || "last",
     selectedIds: (Array.isArray(draft.selectedIds) && draft.selectedIds.length)
@@ -921,9 +923,9 @@ function renderPracticeStory() {
   $("#practiceLoading").hidden = true;
 
   const storyEl = $("#practiceStory");
-  const bodyHTML = escape(p.text)
-    .replace(/\*\*(.+?)\*\*/g, '<strong class="practice-target">$1</strong>')
-    .replace(/\n+/g, "</p><p>");
+  stopSpeech();
+  storyEl.parentElement.querySelector('.reading-bar')?.remove();
+  const bodyHTML = practiceReadingHTML(p.text);
   let glossHTML = "";
   if (p.glossary.length) {
     glossHTML = `<div class="practice-glossary"><div class="practice-glossary-title">${escape(t("practice.glossary"))}</div>` +
@@ -933,15 +935,14 @@ function renderPracticeStory() {
   storyEl.innerHTML =
     (p.title ? `<h3 class="practice-story-title">${escape(p.title)}</h3>` : "") +
     `<div class="practice-story-body"><p>${bodyHTML}</p></div>` +
-    glossHTML +
-    `<button class="btn ghost small practice-tts" id="practiceTtsBtn" type="button">🔊 ${escape(t("practice.listen"))}</button>`;
+    glossHTML;
   storyEl.hidden = false;
 
   /* Practice text is always written in the active learning language, so the
      locale must be explicit — detectLang() heuristics mistake accent-free
      Norwegian for English and read it with an en voice. */
-  const listen = $('#practiceTtsBtn');
-  SpeechChoice.bind(listen, google => SpeechChoice.play(listen, p.text.replace(/\*\*/g, ''), learningSpeechLocale(), google ? 'chirp' : 'system'));
+  if (!practiceState.id) practiceState.id = 'draft:' + uid();
+  bindPracticeReader(storyEl, learningSpeechLocale(), practiceState.id);
 
   // Questions
   const qWrap = $("#practiceQuestions");

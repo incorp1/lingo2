@@ -134,5 +134,25 @@ window.SpeechChoice = (() => {
     }
     if (live()) speakSystem(phrase, null, lang, generation, {start:() => started(false), end:finish, error:failed});
   }
-  return { bind, play, reset, speaker };
+  function pause(google) {
+    try {
+      if (!google) window.speechSynthesis.pause();
+      else if (speechSource) return false;
+      else cardPlayer.pause();
+      return true;
+    } catch (e) { return false; }
+  }
+  function resume(google) {
+    try {
+      if (!google) window.speechSynthesis.resume();
+      else {
+        const generation = speechGeneration;
+        cardPlayer.play().catch(() => {
+          if (generation === speechGeneration) { stopSpeech(); toast(t('speech.failed'), {error:true}); }
+        });
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+  return { bind, play, reset, speaker, pause, resume };
 })();
