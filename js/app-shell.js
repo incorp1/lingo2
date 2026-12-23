@@ -70,9 +70,65 @@ function speakUtterance(u) {
 
 let speechGeneration = 0;
 let speechContext, speechSource;
+let cardPlayer, cardUrl;
+let loadingTimer;
+
+function speechLoading(active) {
+  clearTimeout(loadingTimer);
+  const badge = document.getElementById('speechLoading');
+  if (!badge) return;
+  badge.hidden = true;
+  if (active) loadingTimer = setTimeout(() => {
+    badge.setAttribute('aria-label', t('chirp.loading'));
+    badge.hidden = false;
+  }, 240);
+}
+
+function releaseCardAudio() {
+  if (cardPlayer) {
+    cardPlayer.onerror = cardPlayer.onended = null;
+    cardPlayer.pause();
+  }
+  if (cardUrl) URL.revokeObjectURL(cardUrl);
+  cardUrl = null;
+}
+
+// Короткая тишина PCM: первый play() выполняется в жесте, до IndexedDB и сети.
+function prepareCardAudio() {
+  if (!cardPlayer) cardPlayer = new Audio();
+  const wav = new Uint8Array(204);
+  const view = new DataView(wav.buffer);
+  wav.set([82,73,70,70,196,0,0,0,87,65,86,69,102,109,116,32,16,0,0,0,1,0,1,0]);
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 16000, true);
+  wav.set([2,0,16,0,100,97,116,97,160,0,0,0], 32);
+  cardUrl = URL.createObjectURL(new Blob([wav], {type:'audio/wav'}));
+  cardPlayer.src = cardUrl;
+  cardPlayer.play().catch(() => {});
+}
+
+async function startCardAudio(blob, rate, generation) {
+  if (!cardPlayer) throw new Error('audio');
+  releaseCardAudio();
+  cardUrl = URL.createObjectURL(blob);
+  cardPlayer.src = cardUrl;
+  cardPlayer.playbackRate = rate;
+  cardPlayer.onended = releaseCardAudio;
+  let timeout;
+  try {
+    await Promise.race([cardPlayer.play(), new Promise((_, reject) => {
+      timeout = setTimeout(() => reject(new Error('timeout')), 2500);
+    })]);
+  } catch (error) {
+    if (generation === speechGeneration) releaseCardAudio();
+    throw error;
+  } finally { clearTimeout(timeout); }
+}
 
 function stopSpeech() {
   speechGeneration++;
+  speechLoading(false);
+  releaseCardAudio();
   window.LCChirp?.reset();
   if (speechSource) {
     try { speechSource.stop(); } catch (e) {}
@@ -87,20 +143,31 @@ function useChirp(lang) {
 }
 
 async function playChirp(text, lang, rate, generation) {
-  // Разблокировать Web Audio непосредственно в обработчике тапа на iOS.
-  const Context = window.AudioContext || window.webkitAudioContext;
-  if (!speechContext || speechContext.state === 'closed') speechContext = new Context();
-  const context = speechContext;
-  if (context.state !== 'running') await context.resume();
-  if (generation !== speechGeneration) return;
+  try { prepareCardAudio(); } catch (e) { releaseCardAudio(); }
+  // Сразу запросить и резервный Web Audio, но не блокировать синтез ожиданием resume().
+  let context;
+  try {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!speechContext || speechContext.state === 'closed') speechContext = new Context();
+    context = speechContext;
+    if (context.state !== 'running') context.resume().catch(() => {});
+  } catch (e) { context = null; }
   const blob = await window.LCChirp.audio(text, lang);
   if (generation !== speechGeneration) return;
+  const speed = Math.min(1.5, Math.max(0.3, Number(rate ?? state.settings.ttsRate) || 0.95));
+  try {
+    await startCardAudio(blob, speed, generation);
+    return;
+  } catch (error) {
+    if (generation !== speechGeneration) return;
+    if (context?.state !== 'running') throw error;
+  }
   const bytes = await blob.arrayBuffer();
   const buffer = await new Promise((resolve, reject) => context.decodeAudioData(bytes, resolve, reject));
   if (generation !== speechGeneration) return;
   const source = context.createBufferSource();
   source.buffer = buffer;
-  source.playbackRate.value = Math.min(1.5, Math.max(0.3, Number(rate ?? state.settings.ttsRate) || 0.95));
+  source.playbackRate.value = speed;
   source.connect(context.destination);
   source.onended = () => {
     source.disconnect();
@@ -119,7 +186,14 @@ function speak(text, { rate, lang } = {}) {
     if (generation === speechGeneration) speakSystem(text, rate, locale, generation);
   };
   if (!useChirp(locale)) return fallback();
-  playChirp(text, locale, rate, generation).catch(fallback);
+  speechLoading(true);
+  playChirp(text, locale, rate, generation).catch(() => {
+    if (generation !== speechGeneration) return;
+    releaseCardAudio();
+    fallback();
+  }).finally(() => {
+    if (generation === speechGeneration) speechLoading(false);
+  });
 }
 
 function speakSystem(text, rate, lang, generation) {

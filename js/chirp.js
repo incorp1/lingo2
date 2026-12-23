@@ -55,8 +55,12 @@
       return await new Promise((resolve, reject) => {
         const tx = db.transaction(store, mode);
         const result = action(tx.objectStore(store));
-        tx.oncomplete = () => resolve(result?.());
-        tx.onabort = () => reject(tx.error);
+        const timeout = setTimeout(() => {
+          try { tx.abort(); } catch (e) {}
+          reject(new Error('timeout'));
+        }, 5000);
+        tx.oncomplete = () => { clearTimeout(timeout); resolve(result?.()); };
+        tx.onabort = () => { clearTimeout(timeout); reject(tx.error); };
       });
     } catch { throw new Error('chirp.storage'); }
   }
@@ -157,7 +161,7 @@
       stopSpeech();
       if (!input.value.trim()) { status.textContent = t('chirp.empty'); return; }
       const current = job;
-      status.textContent = t('chirp.loading');
+      speechLoading(true);
       try {
         const blob = await audio(samples[lang], lang, true);
         if (current !== job) return;
@@ -171,7 +175,10 @@
         if (current !== job || error.name === 'NotAllowedError') return;
         status.textContent = ['chirp.storage', 'chirp.limit'].includes(error.message)
           ? t(error.message) : [t('chirp.error'), error.detail].filter(Boolean).join(' ');
-      } finally { showUsage(); }
+      } finally {
+        if (current === job) speechLoading(false);
+        showUsage();
+      }
     }
     $('#chirpEn').onclick = () => preview('en-US');
     $('#chirpNb').onclick = () => preview('nb-NO');

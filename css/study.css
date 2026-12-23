@@ -357,6 +357,36 @@
   display: flex; justify-content: space-between; align-items: center; gap: 10px;
   font-size: 12px; color: var(--ink-subtle);
 }
+.speech-loading:not([hidden]) {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10050;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  background: var(--accent);
+  color: white;
+  font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.12);
+}
+.speech-loading::after { content: attr(aria-label); }
+.speech-loading::before {
+  content: '';
+  width: 11px;
+  height: 11px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: speech-loading-turn .8s linear infinite;
+}
+@keyframes speech-loading-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .speech-loading::before { animation: none; } }
+
 .card-stage .speaker-btn {
   position: static;
   /* Bare accent glyph: no circular surface, no outline. iOS Safari paints its

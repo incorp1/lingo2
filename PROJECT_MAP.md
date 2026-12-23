@@ -41,6 +41,7 @@
 | Перевод/добавление слова долгим нажатием | `js/selection.js` → `bindSelectionLookup`, `translateSelection`, `selectionAddCard` | `ai.js` → `quickTranslate`; `css/features.css` |
 | Голоса Google Chirp 3 HD | `js/chirp.js` → `LCChirp.bind`, `audio`, `reserve` | `ttsEngine`, `chirpVoiceEn`, `chirpVoiceNb` и `ttsRate` в настройках и JSON; отдельная БД `lingo-chirp` (`mp3`, `usage` по UTC) не экспортируется. |
 | Проба Google Chirp 3 HD | `js/chirp.js` → `LCChirp.bind`, `synthesize` | `js/settings.js`, `settings.chirpKey`, `backup.js`, `js/import-export.js`, `tests/chirp.test.js`. Домен Google TTS нужен в обоих `connect-src`: в `index.html` и `_headers`. Полная копия содержит ключ TTS. |
+| Первый запуск и ожидание звука | `js/app-shell.js` → `prepareCardAudio`, `startCardAudio`, `speechLoading` | HTML Audio → Web Audio → системный голос. `#speechLoading` в index.html, css/study.css, также используется пробами. |
 | Произношение / скорость голоса | `js/app-shell.js` → `speak`, `playChirp`, `stopSpeech`, `speakSystem` | `js/settings.js` → `commitTtsRate`; `js/study.js` → `renderStudy` (предзагрузка, `exampleTtsBtn`), `autoSpeakRevealedCard`. Отмена по поколению при навигации, смене языка, импорте и выходе из практики. |
 | Боковой язычок и меню «Учёба» | `js/edge-menu.js` → `bindStudyEdgeMenu`, `openStudyEdgeMenu` | `css/edge-menu.css`; `js/settings.js` → `commitStudyCardModes`, `commitStudyCardFronts` |
 | Анимация появления/смены карточки | `js/motion.js` → `transitionStudyCardOut`, `transitionStudyCardIn` | `css/motion.css`; `js/study.js` → `grade` |
