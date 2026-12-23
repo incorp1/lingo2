@@ -2,6 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+test('Chirp: обе политики CSP разрешают запросы Google TTS', () => {
+  for (const file of ['index.html', '_headers']) {
+    const policy = fs.readFileSync(file, 'utf8').split('\n').find(line => line.includes('Content-Security-Policy'));
+    const sources = policy?.match(/\bconnect-src\s+([^;]+)/)?.[1].split(/\s+/) || [];
+    assert.ok(sources.includes('https://texttospeech.googleapis.com'), file);
+  }
+});
+
 function client(fetch) {
   const window = {};
   vm.runInNewContext(fs.readFileSync('js/chirp.js', 'utf8'), {window, fetch, atob, Blob});
