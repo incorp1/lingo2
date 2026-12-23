@@ -171,7 +171,8 @@ function bindPracticeReader(story, lang, id) {
     button.setAttribute('aria-label', label + '. ' + t('speech.hold'));
     position();
   }
-  let last = -1, timer, mediaTime, elapsed = 0, origin = 0, boundaries = false, first = 0;
+  let last = -1, timer, mediaTime, elapsed = 0, origin = 0, first = 0;
+  let rate = .95, anchorTime = 0, anchorWord = 0, lastOffset = -1;
   function paint(next, scroll = true) {
     if (next === last) return;
     const toggle = (i, name, on) => words[i]?.spans.forEach(span => span.classList.toggle(name, on));
@@ -205,13 +206,24 @@ function bindPracticeReader(story, lang, id) {
     paint(low);
   }
   function follow() {
-    if (boundaries || timer != null || first === words.length - 1) return;
+    if (timer != null || first === words.length - 1) return;
     origin = performance.now();
-    const duration = words.length * 390 / (Number(state.settings.ttsRate) || .95);
+    const duration = words.length * 390 / rate;
     timer = setInterval(() => {
-      const progress = mediaTime ? mediaTime() : words[first].fraction + (elapsed + performance.now() - origin) / duration;
-      if (Number.isFinite(progress)) locate(mediaTime && marks ? 'audio' : 'fraction', progress);
-    }, 60);
+      if (mediaTime) {
+        // currentTime уже отражает playbackRate, остановки и буферизацию.
+        const progress = mediaTime();
+        if (Number.isFinite(progress)) locate(marks ? 'audio' : 'fraction', progress);
+        return;
+      }
+      const since = elapsed + performance.now() - origin - anchorTime;
+      if (lastOffset > 0) {
+        // Приоритет у событий движка. Если они пропали, продолжить от последнего слова.
+        const next = words[anchorWord + 1];
+        if (!next || since < Math.max(900 / rate, (next.fraction - words[anchorWord].fraction) * duration * 2)) return;
+      }
+      locate('fraction', words[anchorWord].fraction + since / duration);
+    }, 25);
   }
   function reset() {
     freeze();
@@ -237,10 +249,14 @@ function bindPracticeReader(story, lang, id) {
     first = index;
     elapsed = 0;
     mediaTime = null;
-    boundaries = false;
+    anchorWord = first;
+    anchorTime = 0;
+    lastOffset = -1;
+    rate = Math.max(.3, Math.min(1.5, Number(state.settings.ttsRate) || .95));
     playing = true;
     paused = started = false;
-    paint(index);
+    if (first > 0) paint(first);
+    else paint(-1);
     update();
     SpeechChoice.play(button, text, lang, google ? 'chirp' : 'system', {
       audioPosition,
@@ -248,12 +264,15 @@ function bindPracticeReader(story, lang, id) {
       wordOffset: words[first].start,
       clock(getTime) { mediaTime = getTime; },
       boundary(offset) {
-        if (paused || !started || !Number.isFinite(offset)) return;
-        if (offset > 0) { boundaries = true; freeze(); }
+        if (paused || !started || !Number.isFinite(offset) || offset <= lastOffset) return;
+        lastOffset = offset;
         locate('start', words[first].start + offset);
+        anchorWord = index;
+        anchorTime = elapsed + performance.now() - origin;
       },
       start(usingGoogle) {
         started = true;
+        paint(first);
         if (usingGoogle) {
           try { localStorage.setItem(key, 'chirp'); } catch (e) {}
         }

@@ -119,6 +119,7 @@ async function startCardAudio(blob, rate, generation, hooks) {
       if (Number.isFinite(cardPlayer.duration)) cardPlayer.currentTime = hooks.fraction * cardPlayer.duration;
     };
   }
+  cardPlayer.defaultPlaybackRate = rate;
   cardPlayer.src = cardUrl;
   cardPlayer.playbackRate = rate;
   cardPlayer.onended = () => {
