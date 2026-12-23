@@ -495,6 +495,7 @@ function bindEvents() {
 
   bindSettings();
   bindCompactSelectWidths();
+  bindAppChoices();
   bindSelectionLookup();
   setupCollapsibleBlocks();
   updateSwapBtnTitle();

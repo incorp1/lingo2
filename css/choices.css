@@ -1,0 +1,74 @@
+/* Меню выбора поверх полей и редакторов. Фон блокируется общим механизмом .modal. */
+.modal.choice-layer:not([hidden]) {
+  display: block;
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  z-index: 12000;
+  background: rgba(25, 21, 16, .09);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+.choice-panel {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 5px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg), var(--shadow-md);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.choice-items {
+  position: relative;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+  border-radius: 11px;
+}
+.choice-row { display: flex; align-items: stretch; border-radius: 11px; }
+.choice-row + .choice-row { margin-top: 2px; }
+.choice-row button {
+  color: inherit;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+  border-radius: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  outline-offset: -3px;
+  touch-action: manipulation;
+}
+.choice-option {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+}
+.choice-option[aria-pressed="true"] { background: var(--accent-soft); font-weight: 600; }
+.choice-option[aria-pressed="true"]::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 13px;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  margin-right: 4px;
+}
+.choice-option:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) {
+  .choice-row button:enabled:hover { background: var(--accent-soft); }
+}
+.choice-row button:enabled:active { background: var(--accent-soft); }

@@ -39,6 +39,7 @@
 | Обновление примеров, очередь и лимиты | `js/study.js` → `refreshExamplesForCards` | `ai.js` → `generateExamplesBatch`, `batchExamplesPrompt`; `css/polish.css` |
 | Практика чтения: текст, вопросы, проверка | `js/ai-practice.js` → `openPractice`, `practiceGenerate`, `practiceCheck` | `index.html` → `practiceModal`; `css/features.css`; `ai.js` |
 | Перевод/добавление слова долгим нажатием | `js/selection.js` → `bindSelectionLookup`, `translateSelection`, `selectionAddCard` | `ai.js` → `quickTranslate`; `css/features.css` |
+| Выпадающие списки | `js/choices.js` → `bindAppChoices`, `css/choices.css` | Поле select хранит значение и варианты. Общее меню поверх модалок отправляет input и change; инициализация в bindEvents. |
 | Избранные голоса | `js/chirp.js` → `renderVoice`, `favorites` | `chirpFavoritesEn`, `chirpFavoritesNb` — массивы в настройках и полной копии. Звезда меняет порядок без смены текущего голоса. |
 | Голоса Google Chirp 3 HD | `js/chirp.js` → `LCChirp.bind`, `audio`, `reserve` | `ttsEngine`, `chirpVoiceEn`, `chirpVoiceNb` и `ttsRate` в настройках и JSON; отдельная БД `lingo-chirp` (`mp3`, `usage` по UTC) не экспортируется. |
 | Проба Google Chirp 3 HD | `js/chirp.js` → `LCChirp.bind`, `synthesize` | `js/settings.js`, `settings.chirpKey`, `backup.js`, `js/import-export.js`, `tests/chirp.test.js`. Домен Google TTS нужен в обоих `connect-src`: в `index.html` и `_headers`. Полная копия содержит ключ TTS. |
@@ -136,7 +137,7 @@ storage.js → fsrs.js → ai.js → seed.js
 → tooltips.js → backup.js
 → js/state.js → js/scheduler.js → js/ui.js → js/study.js
 → js/decks.js → js/stats.js → js/chirp.js → js/settings.js → js/ai-practice.js
-→ js/cards.js → js/import-export.js → js/selection.js
+→ js/cards.js → js/import-export.js → js/selection.js → js/choices.js
 → js/learning-language.js
 → js/edge-menu.js → js/motion.js → js/app-shell.js
 ```
@@ -249,6 +250,7 @@ UI-оценка: `0=Again`, `1=Hard`, `2=Good`, `3=Easy`; `FSRS.schedule` пол
 | 11 | `deck-browser-vA.css` | Рабочий актуальный слой списка карточек, несмотря на vA в имени |
 | 12 | `card-editor.css` | Рабочий актуальный слой редактора карточки |
 | 13 | `motion.css` | Анимации и reduced-motion |
+| 14 | `choices.css` | Общее меню выпадающих списков |
 
 
 Алгоритм CSS-правки: найти DOM-класс → все его определения → определить применимые media/supports и победителя каскада → изменить правило-владелец → проверить соседние состояния. Не переносить `mobile.css` в конец: это изменит существующий каскад.
