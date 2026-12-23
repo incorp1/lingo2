@@ -174,7 +174,10 @@
   function sanitizeSettings(raw, { includeSecrets = true } = {}) {
     if (!isRecord(raw)) return {};
     const out = {};
-    if (includeSecrets) out.aiKey = cleanString(raw.aiKey, 10000);
+    if (includeSecrets) {
+      out.aiKey = cleanString(raw.aiKey, 10000);
+      if (typeof raw.chirpKey === "string") out.chirpKey = cleanString(raw.chirpKey, 10000);
+    }
     out.aiModel = cleanString(raw.aiModel, LIMITS.shortText);
     out.aiProvider = enumValue(raw.aiProvider, PROVIDERS, "openai");
     out.aiMode = enumValue(raw.aiMode, AI_MODES, "off");
@@ -588,7 +591,7 @@
   }
 
   function fullResult(rawState, extra = {}) {
-    const secretPresent = isRecord(rawState?.settings) && Object.prototype.hasOwnProperty.call(rawState.settings, "aiKey");
+    const secretPresent = isRecord(rawState?.settings) && ["aiKey", "chirpKey"].some(key => Object.prototype.hasOwnProperty.call(rawState.settings, key));
     const state = sanitizeFullState(rawState);
     if (!state) return { kind: "error", reason: "invalid-data" };
     return { kind: "full", state, secretPresent, ...extra };

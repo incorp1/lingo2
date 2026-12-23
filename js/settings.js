@@ -348,6 +348,7 @@ function renderSettings() {
   $("#setEasyEaseBoost").value = s.easyEaseBoost;
   $("#setIntervalMod").value = s.intervalModifier;
   $("#setAutoTTS").checked = !!s.autoTTS;
+  if ($("#chirpKey")) $("#chirpKey").value = s.chirpKey || "";
   const ttsRateInput = $("#setTtsRate");
   if (ttsRateInput) ttsRateInput.value = s.ttsRate;
   updateTtsRateDisplay(s.ttsRate);
@@ -762,6 +763,7 @@ async function requestAlgorithmChange(next) {
 }
 
 function bindSettings() {
+  window.LCChirp?.bind();
   const simpleControls = {
     setLang: ["language", element => element.value],
     setTheme: ["theme", element => element.value],

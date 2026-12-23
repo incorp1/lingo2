@@ -39,6 +39,7 @@
 | Обновление примеров, очередь и лимиты | `js/study.js` → `refreshExamplesForCards` | `ai.js` → `generateExamplesBatch`, `batchExamplesPrompt`; `css/polish.css` |
 | Практика чтения: текст, вопросы, проверка | `js/ai-practice.js` → `openPractice`, `practiceGenerate`, `practiceCheck` | `index.html` → `practiceModal`; `css/features.css`; `ai.js` |
 | Перевод/добавление слова долгим нажатием | `js/selection.js` → `bindSelectionLookup`, `translateSelection`, `selectionAddCard` | `ai.js` → `quickTranslate`; `css/features.css` |
+| Проба Google Chirp 3 HD | `js/chirp.js` → `LCChirp.bind`, `synthesize` | `js/settings.js`, `settings.chirpKey`, `backup.js`, `js/import-export.js`, `_headers`, `tests/chirp.test.js`. Полная копия содержит ключ TTS. |
 | Произношение / скорость голоса | `js/app-shell.js` → `speak`, `detectLang` | `js/settings.js` → `commitTtsRate`; `js/study.js` → `autoSpeakRevealedCard` |
 | Боковой язычок и меню «Учёба» | `js/edge-menu.js` → `bindStudyEdgeMenu`, `openStudyEdgeMenu` | `css/edge-menu.css`; `js/settings.js` → `commitStudyCardModes`, `commitStudyCardFronts` |
 | Анимация появления/смены карточки | `js/motion.js` → `transitionStudyCardOut`, `transitionStudyCardIn` | `css/motion.css`; `js/study.js` → `grade` |

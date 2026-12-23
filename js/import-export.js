@@ -417,6 +417,8 @@ async function importFullBackup(text) {
   await window.LCStorage.flush();
   const localAiKey = String(state.settings?.aiKey || "");
   const restoredState = structuredClone(result.state);
+  restoredState.settings.chirpKey = result.secretPresent && typeof result.state.settings?.chirpKey === "string"
+    ? result.state.settings.chirpKey : String(state.settings?.chirpKey || "");
   restoredState.settings.aiKey = result.secretPresent
     ? String(result.state.settings?.aiKey || "")
     : localAiKey;

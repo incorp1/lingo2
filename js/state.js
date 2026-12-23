@@ -166,6 +166,7 @@ const defaultSettings = {
   aiMode: "off",                // "off" | "dictionary" | "ai"
   aiProvider: "openai",         // "openai" | "google" | "xai"
   aiKey: "",
+  chirpKey: "",
   aiModel: "",                  // empty -> use provider default
   aiModelCache: {},             // provider -> [model ids] fetched from API
   aiTargetLang: "uk",           // language to translate into
@@ -237,6 +238,7 @@ const SETTINGS_SCHEMA = Object.freeze({
   aiMode: { type: "enum", values: ["off", "dictionary", "ai"] },
   aiProvider: { type: "enum", values: ["openai", "google", "xai"] },
   aiKey: { type: "string" },
+  chirpKey: { type: "string" },
   aiModel: { type: "string" },
   aiModelCache: { type: "ai-model-cache" },
   aiTargetLang: { type: "enum", values: ["uk", "ru", "en"] },
