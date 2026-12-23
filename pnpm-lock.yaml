@@ -9,11 +9,11 @@ importers:
   .:
     devDependencies:
       fake-indexeddb:
-        specifier: ^6.2.4
+        specifier: ^6.2.5
         version: 6.2.5
       happy-dom:
-        specifier: ^20.10.6
-        version: 20.11.0
+        specifier: ^20.14.5
+        version: 20.14.6
 
 packages:
 
@@ -38,8 +38,8 @@ packages:
     resolution: {integrity: sha512-CGnyrvbhPlWYMngksqrSSUT1BAVP49dZocrHuK0SvtR0D5TMs5wP0o3j7jexDJW01KSadjBp1M/71o/KR3nD1w==}
     engines: {node: '>=18'}
 
-  happy-dom@20.11.0:
-    resolution: {integrity: sha512-XogN4asPd1a56di9prVG6bZxteNcXsZxxKmAvcEfc5Px5Ca2hMyMgk8wvqK2K1V8zXg40j9VANXsDaJYh9DeNA==}
+  happy-dom@20.14.6:
+    resolution: {integrity: sha512-5DDsf4QmEIlRL6NkCv/fxSjYHHkZceL/IaYQdJc2h3G7DRTEai++VTjbfL0LB9geW2VrA3+vrjF3Efx+OTtX0Q==}
     engines: {node: '>=20.0.0'}
 
   undici-types@8.3.0:
@@ -81,7 +81,7 @@ snapshots:
 
   fake-indexeddb@6.2.5: {}
 
-  happy-dom@20.11.0:
+  happy-dom@20.14.6:
     dependencies:
       '@types/node': 26.1.1
       '@types/whatwg-mimetype': 3.0.2
