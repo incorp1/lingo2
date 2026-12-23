@@ -169,6 +169,7 @@ async function playChirp(text, lang, rate, generation, refresh = false, hooks = 
   const speed = Math.min(1.5, Math.max(0.3, Number(rate ?? state.settings.ttsRate) || 0.95));
   try {
     await startCardAudio(blob, speed, generation, hooks);
+    if (generation === speechGeneration) hooks.clock?.(() => cardPlayer.currentTime / cardPlayer.duration);
     return;
   } catch (error) {
     if (generation !== speechGeneration) return;
@@ -187,7 +188,9 @@ async function playChirp(text, lang, rate, generation, refresh = false, hooks = 
     if (generation === speechGeneration) hooks.end?.();
   };
   speechSource = source;
+  const origin = context.currentTime;
   source.start();
+  hooks.clock?.(() => (context.currentTime - origin) * speed / buffer.duration);
 }
 
 function speechText(text) {
@@ -224,6 +227,9 @@ function speakSystem(text, rate, lang, generation, hooks = {}) {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     if (hooks.start) u.onstart = hooks.start;
+    if (hooks.boundary) u.onboundary = event => {
+      if (generation === speechGeneration && event.name !== 'sentence') hooks.boundary(event.charIndex);
+    };
     if (hooks.end) u.onend = hooks.end;
     if (hooks.error) u.onerror = hooks.error;
     u.lang = lang || detectLang(text);

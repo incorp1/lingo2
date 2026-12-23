@@ -152,7 +152,7 @@ window.SpeechChoice = (() => {
     if (mode !== 'system') {
       speechLoading(true);
       try {
-        await playChirp(phrase, lang, null, generation, false, {cachedOnly:mode === 'cached', end:finish, error:failed});
+        await playChirp(phrase, lang, null, generation, false, {cachedOnly:mode === 'cached', end:finish, error:failed, clock:hooks.clock});
         started(true);
         return;
       } catch (error) {
@@ -165,7 +165,7 @@ window.SpeechChoice = (() => {
         }
       } finally { if (live()) speechLoading(false); }
     }
-    if (live()) speakSystem(phrase, null, lang, generation, {start:() => started(false), end:finish, error:failed});
+    if (live()) speakSystem(phrase, null, lang, generation, {start:() => started(false), end:finish, error:failed, boundary:hooks.boundary});
   }
   function pause(google) {
     try {

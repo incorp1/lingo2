@@ -53,11 +53,19 @@ test('Тап, удержание, пауза, переход и повтор и�
     document.body.innerHTML = '<article>' + context.practiceReadingHTML('Hei! Ja. Nei.') + '</article>';
     context.bindPracticeReader(document.querySelector('article'), 'nb-NO', id);
   }
+  const part = document.createElement('span');
+  part.innerHTML = '  Nå <strong>går vi</strong>!';
+  const words = context.readingWords(part);
+  assert.deepEqual(Array.from(words, word => word.start), [0, 3, 7]);
+  assert.equal(part.textContent, '  Nå går vi!');
+  assert.equal(words[2].spans.length, 2);
+  assert.ok(words[1].fraction > 0 && words[1].fraction < words[2].fraction);
   mount('draft:1');
   press(false);
   assert.deepEqual(events.pop(), ['Hei!', 'nb-NO', 'system']);
   hooks.start(false);
   assert.equal(document.querySelector('.reading-current').textContent, 'Hei!');
+  assert.equal(document.querySelectorAll('.reading-read').length, 1);
   press(false);
   assert.equal(events.pop(), 'pause');
   press(false);
@@ -67,6 +75,8 @@ test('Тап, удержание, пауза, переход и повтор и�
   slider.oninput();
   slider.onchange();
   assert.deepEqual(events.pop(), ['Nei.', 'nb-NO', 'system']);
+  hooks.start(false);
+  assert.equal(document.querySelectorAll('.reading-read').length, 3);
   press(true);
   hooks.start(true);
   assert.deepEqual(events.pop(), ['Nei.', 'nb-NO', 'chirp']);
