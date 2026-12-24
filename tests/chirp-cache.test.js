@@ -23,7 +23,30 @@ test('Chirp: обновление v1 сохраняет MP3 и считает б
   assert.deepEqual({...await api.cacheStats()}, {count:1, bytes:3});
 });
 
-function setup(indexedDB = new IDBFactory()) {
+test('Chirp: сроки, отмена, прослушивание между просмотром и удалением', async () => {
+  for (const hours of [1,24,48,72,168,336,720,2160]) {
+    let now = 0;
+    const {api} = setup(new IDBFactory(), class extends Date { static now() { return now; } });
+    await api.audio('One','en-US');
+    await api.audio('Two','en-US');
+    now = hours * 3600000;
+    assert.equal((await api.cleanup(hours, () => assert.fail())).count, 0);
+    now++;
+    await api.audio('Two','en-US');
+    assert.equal(await api.cleanup(hours, () => false), null);
+    const result = await api.cleanup(hours, async preview => {
+      assert.deepEqual({...preview}, {count:2, bytes:6});
+      await api.markPlayed(await api.cachedSpeech('One.', 'en-US'));
+      return true;
+    });
+    assert.deepEqual({...result}, {count:1, bytes:3});
+    assert.equal(await api.cached('Two','en-US'), null);
+    assert.equal((await api.cached('One','en-US')).size, 3);
+    assert.equal(await api.reserve(0), 6);
+  }
+});
+
+function setup(indexedDB = new IDBFactory(), Date = globalThis.Date) {
   const settings = {chirpKey:'test', chirpVoiceEn:'Leda', chirpVoiceNb:'Fenrir'};
   const calls = [];
   const window = {};
@@ -33,7 +56,7 @@ function setup(indexedDB = new IDBFactory()) {
   };
   vm.runInNewContext(fs.readFileSync('js/chirp.js', 'utf8'), {
     window, document:{querySelector: () => null}, state:{settings}, indexedDB, navigator:{onLine:true}, fetch,
-    setTimeout, clearTimeout, AbortController, atob, Blob,
+    Date, setTimeout, clearTimeout, AbortController, atob, Blob,
   });
   return {api:window.LCChirp, calls, settings};
 }

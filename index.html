@@ -7,24 +7,24 @@
 <title>Lingo Cards — Spaced Repetition</title>
 <meta name="theme-color" content="#C96442" />
 <meta name="description" content="Spaced repetition for language learning" />
-<script src="theme-init.js?v=3.20.105"></script>
+<script src="theme-init.js?v=3.20.106"></script>
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <link rel="apple-touch-icon" href="icon-192.png" />
-<link rel="stylesheet" href="css/base.css?v=3.20.105" />
-<link rel="stylesheet" href="css/study.css?v=3.20.105" />
-<link rel="stylesheet" href="css/decks.css?v=3.20.105" />
-<link rel="stylesheet" href="css/stats-settings.css?v=3.20.105" />
-<link rel="stylesheet" href="css/mobile.css?v=3.20.105" />
-<link rel="stylesheet" href="css/features.css?v=3.20.105" />
-<link rel="stylesheet" href="css/polish.css?v=3.20.105" />
-<link rel="stylesheet" href="css/edge-menu.css?v=3.20.105" />
-<link rel="stylesheet" href="css/settings-responsive.css?v=3.20.105" />
-<link rel="stylesheet" href="css/settings-polish.css?v=3.20.105" />
-<link rel="stylesheet" href="css/deck-browser-vA.css?v=3.20.105" />
-<link rel="stylesheet" href="css/card-editor.css?v=3.20.105" />
-<link rel="stylesheet" href="css/motion.css?v=3.20.105" />
-<link rel="stylesheet" href="css/choices.css?v=3.20.105" />
+<link rel="stylesheet" href="css/base.css?v=3.20.106" />
+<link rel="stylesheet" href="css/study.css?v=3.20.106" />
+<link rel="stylesheet" href="css/decks.css?v=3.20.106" />
+<link rel="stylesheet" href="css/stats-settings.css?v=3.20.106" />
+<link rel="stylesheet" href="css/mobile.css?v=3.20.106" />
+<link rel="stylesheet" href="css/features.css?v=3.20.106" />
+<link rel="stylesheet" href="css/polish.css?v=3.20.106" />
+<link rel="stylesheet" href="css/edge-menu.css?v=3.20.106" />
+<link rel="stylesheet" href="css/settings-responsive.css?v=3.20.106" />
+<link rel="stylesheet" href="css/settings-polish.css?v=3.20.106" />
+<link rel="stylesheet" href="css/deck-browser-vA.css?v=3.20.106" />
+<link rel="stylesheet" href="css/card-editor.css?v=3.20.106" />
+<link rel="stylesheet" href="css/motion.css?v=3.20.106" />
+<link rel="stylesheet" href="css/choices.css?v=3.20.106" />
 </head>
 <body>
   <div id="speechLoading" class="speech-loading" role="status" hidden></div>
@@ -309,7 +309,7 @@
             <span data-i18n="settings.back">Назад</span>
           </button>
           <div class="app-build-meta" id="appBuildMeta" aria-label="Application version">
-            <span class="app-build-version">v3.20.105</span>
+            <span class="app-build-version">v3.20.106</span>
             <time datetime="2026-07-19T17:00:00+03:00">19.07.2026 17:00</time>
           </div>
         </div>
@@ -925,6 +925,19 @@ FSRS — современный умный режим: он подстраива
           <div class="settings-row settings-control-stack">
             <strong data-i18n="cache.title">Chirp audio cache</strong>
             <div class="row-hint" id="audioStats" role="status">…</div>
+            <label for="audioAge" data-i18n="cache.age">Not played for more than</label>
+            <select id="audioAge">
+              <option value="1" data-i18n="cache.h1">1 hour</option>
+              <option value="24" data-i18n="cache.h24">24 hours</option>
+              <option value="48" data-i18n="cache.d2">2 days</option>
+              <option value="72" data-i18n="cache.d3">3 days</option>
+              <option value="168" data-i18n="cache.d7">7 days</option>
+              <option value="336" data-i18n="cache.d14">14 days</option>
+              <option value="720" selected data-i18n="cache.d30">30 days</option>
+              <option value="2160" data-i18n="cache.d90">90 days</option>
+            </select>
+            <button class="btn ghost" id="audioClear" type="button" data-i18n="cache.clear">Clear old recordings</button>
+            <div class="row-hint" id="audioMessage" role="status"></div>
           </div>
           <div class="settings-row with-hint tts-rate-row">
             <div>
@@ -1463,35 +1476,35 @@ FSRS — современный умный режим: он подстраива
       <div class="update-overlay-text" data-i18n="pwa.updating">Updating the app…</div>
     </div>
 
-    <script src="languages.js?v=3.20.105"></script>
-    <script src="storage.js?v=3.20.105"></script>
-    <script src="fsrs.js?v=3.20.105"></script>
-    <script src="ai.js?v=3.20.105"></script>
-    <script src="seed.js?v=3.20.105"></script>
-    <script src="i18n/uk.js?v=3.20.105"></script>
-    <script src="i18n/ru.js?v=3.20.105"></script>
-    <script src="i18n/en.js?v=3.20.105"></script>
-    <script src="i18n/runtime.js?v=3.20.105"></script>
-    <script src="tooltips.js?v=3.20.105"></script>
-    <script src="backup.js?v=3.20.105"></script>
-    <script src="js/state.js?v=3.20.105"></script>
-    <script src="js/scheduler.js?v=3.20.105"></script>
-    <script src="js/ui.js?v=3.20.105"></script>
-    <script src="js/study.js?v=3.20.105"></script>
-    <script src="js/decks.js?v=3.20.105"></script>
-    <script src="js/stats.js?v=3.20.105"></script>
-    <script src="js/chirp.js?v=3.20.105"></script>
-    <script src="js/speech-choice.js?v=3.20.105"></script>
-    <script src="js/practice-reader.js?v=3.20.105"></script>
-    <script src="js/settings.js?v=3.20.105"></script>
-    <script src="js/ai-practice.js?v=3.20.105"></script>
-    <script src="js/cards.js?v=3.20.105"></script>
-    <script src="js/import-export.js?v=3.20.105"></script>
-    <script src="js/selection.js?v=3.20.105"></script>
-    <script src="js/choices.js?v=3.20.105"></script>
-    <script src="js/edge-menu.js?v=3.20.105"></script>
-    <script src="js/motion.js?v=3.20.105"></script>
-    <script src="js/learning-language.js?v=3.20.105"></script>
-    <script src="js/app-shell.js?v=3.20.105"></script>
+    <script src="languages.js?v=3.20.106"></script>
+    <script src="storage.js?v=3.20.106"></script>
+    <script src="fsrs.js?v=3.20.106"></script>
+    <script src="ai.js?v=3.20.106"></script>
+    <script src="seed.js?v=3.20.106"></script>
+    <script src="i18n/uk.js?v=3.20.106"></script>
+    <script src="i18n/ru.js?v=3.20.106"></script>
+    <script src="i18n/en.js?v=3.20.106"></script>
+    <script src="i18n/runtime.js?v=3.20.106"></script>
+    <script src="tooltips.js?v=3.20.106"></script>
+    <script src="backup.js?v=3.20.106"></script>
+    <script src="js/state.js?v=3.20.106"></script>
+    <script src="js/scheduler.js?v=3.20.106"></script>
+    <script src="js/ui.js?v=3.20.106"></script>
+    <script src="js/study.js?v=3.20.106"></script>
+    <script src="js/decks.js?v=3.20.106"></script>
+    <script src="js/stats.js?v=3.20.106"></script>
+    <script src="js/chirp.js?v=3.20.106"></script>
+    <script src="js/speech-choice.js?v=3.20.106"></script>
+    <script src="js/practice-reader.js?v=3.20.106"></script>
+    <script src="js/settings.js?v=3.20.106"></script>
+    <script src="js/ai-practice.js?v=3.20.106"></script>
+    <script src="js/cards.js?v=3.20.106"></script>
+    <script src="js/import-export.js?v=3.20.106"></script>
+    <script src="js/selection.js?v=3.20.106"></script>
+    <script src="js/choices.js?v=3.20.106"></script>
+    <script src="js/edge-menu.js?v=3.20.106"></script>
+    <script src="js/motion.js?v=3.20.106"></script>
+    <script src="js/learning-language.js?v=3.20.106"></script>
+    <script src="js/app-shell.js?v=3.20.106"></script>
 </body>
 </html>

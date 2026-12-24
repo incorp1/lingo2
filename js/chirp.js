@@ -46,17 +46,23 @@
     });
   }
 
-  async function cacheStats() {
+  async function cacheStats(before = Infinity, remove = false) {
     const db = await database();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction('meta');
+      const tx = remove ? db.transaction(['meta', 'mp3'], 'readwrite') : db.transaction('meta');
       const cursor = tx.objectStore('meta').openCursor();
       let count = 0, bytes = 0;
       cursor.onsuccess = () => {
         const row = cursor.result;
         if (!row) return;
-        count++;
-        bytes += row.value.size;
+        if (row.value.used < before) {
+          count++;
+          bytes += row.value.size;
+          if (remove) {
+            tx.objectStore('mp3').delete(row.key);
+            row.delete();
+          }
+        }
         row.continue();
       };
       tx.oncomplete = () => resolve({count, bytes});
@@ -292,7 +298,39 @@
     showCache();
   }
 
+  async function cleanup(hours, confirmRemoval) {
+    if (![1,24,48,72,168,336,720,2160].includes(hours)) throw new Error('cache.age');
+    const before = Date.now() - hours * 3600000;
+    const preview = await cacheStats(before);
+    if (!preview.count) return preview;
+    if (!await confirmRemoval(preview)) return null;
+    return cacheStats(before, true);
+  }
+
+  function bindCache() {
+    const clear = $('#audioClear');
+    const age = $('#audioAge');
+    const message = $('#audioMessage');
+    clear.onclick = async () => {
+      clear.disabled = age.disabled = true;
+      message.textContent = '…';
+      try {
+        const period = age.options[age.selectedIndex].textContent;
+        const result = await cleanup(Number(age.value), stats => window.confirm(
+          t('cache.confirm', {period}) + '\n' + cacheLabel(stats)
+        ));
+        message.textContent = !result ? '' : result.count ? t('cache.removed', {count:result.count}) : t('cache.none');
+        if (result?.count) {
+          for (const lang of Object.keys(fields)) updateSampleIcon(lang, voiceFor(state.settings, lang));
+          await showCache();
+        }
+      } catch { message.textContent = t('chirp.storage'); }
+      finally { clear.disabled = age.disabled = false; }
+    };
+  }
+
   function bind() {
+    bindCache();
     database().catch(() => {});
     if (window.IntersectionObserver && $('#audioStats')) {
       new IntersectionObserver(entries => {
@@ -346,5 +384,5 @@
     $('#chirpRefreshNb').onclick = () => preview('nb-NO', true);
     render(state.settings);
   }
-  window.LCChirp = { bind, render, markPlayed, cacheStats, sampleText, synthesize, audio, cached, cachedSpeech, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
+  window.LCChirp = { bind, render, markPlayed, cleanup, cacheStats: () => cacheStats(), sampleText, synthesize, audio, cached, cachedSpeech, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
 })();
