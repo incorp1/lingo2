@@ -1110,6 +1110,75 @@
   align-self: center;
 }
 
+/* Общий компонент групп настроек */
+.view-settings .settings-route-panel > .settings-block:is(.settings-group,.group-basics) {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 0 13px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: none;
+}
+.view-settings .settings-group > .settings-disclosure-trigger {
+  display: grid;
+  grid-template-columns: 32px minmax(0,1fr) auto 18px;
+  min-height: 56px;
+  gap: 8px;
+  padding: 8px 0;
+  font: 600 15px/1.25 var(--font-sans);
+}
+.settings-group > .settings-disclosure-trigger svg {
+  stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+}
+.group-glyph {
+  box-sizing: border-box; width: 32px; height: 32px; padding: 6px;
+  border-radius: 10px; background: var(--accent-soft); color: var(--accent);
+}
+.group-summary, .group-summary .row-hint {
+  margin: 0; font: 500 12px/1.25 var(--font-sans); color: var(--ink-muted);
+  font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap;
+}
+.settings-group.is-open > button > .settings-disclosure-title { color: var(--accent); }
+.settings-group > .settings-disclosure-panel { border-top: 1px solid var(--border); padding: 0 0 4px; }
+.view-settings .group-basics .settings-row + .settings-row,
+.view-settings .settings-group .settings-row + .settings-row,
+.view-settings .settings-group .tts-rate-row { border-top: 1px solid var(--border); }
+.view-settings .settings-route-panel .group-basics .settings-row.toggle.with-hint {
+  grid-template-columns: minmax(0,1fr) auto; min-height: 48px;
+}
+.view-settings .settings-route-panel .group-basics .toggle input { justify-self: end; margin: 0; }
+.view-settings .settings-route-panel .group-basics .settings-row.engine-choice {
+  grid-template-columns: minmax(0,1fr) minmax(0,57%);
+}
+.view-settings .settings-route-panel .group-basics .settings-row.engine-choice select {
+  font-size: 14px; padding-left: 7px !important; padding-right: 26px !important;
+}
+.view-settings .group-voices .voice-picker { gap: 6px; padding: 9px 0; }
+.view-settings .group-voices .voice-picker label { margin: 0; font-size: 13px; color: var(--ink-muted); }
+.view-settings .group-voices select {
+  height: 44px; margin: 0; border: 1px solid var(--border); border-radius: 10px;
+  background-color: var(--bg-elev); color: var(--ink); padding: 0 10px;
+}
+.view-settings .group-voices .voice-action { border-radius: 11px; background: var(--accent-soft); }
+.view-settings .group-voices select + .voice-action { background: var(--accent); color: var(--bg); }
+.view-settings .settings-group .tts-rate-control { gap: 0; width: 100%; }
+.view-settings .settings-group .tts-rate-slider-line { min-height: 44px; }
+.view-settings .settings-group .tts-rate-slider-line output { color: var(--accent); font-weight: 600; }
+.view-settings .settings-group .tts-preview-btn { min-height: 44px; margin: 0; width: 100%; }
+.view-settings .group-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.view-settings .settings-group .settings-row .group-actions .btn { min-height: 44px; padding: 4px; font-size: 14px; line-height: 1.2; }
+.group-actions .btn:last-child, .settings-group.danger .group-glyph { color: var(--bad); }
+.view-settings .settings-group .row-hint:empty { display: none; }
+.view-settings .settings-group .settings-row .row-hint { font-size: 12px; line-height: 1.45; }
+.view-settings .settings-group .settings-row .voice-percent { display: none; }
+@media (max-width: 360px) {
+  .view-settings .settings-group > .settings-disclosure-trigger { gap: 5px; font-size: 14px; }
+  .group-summary, .group-summary .row-hint { white-space: normal; max-width: 104px; }
+  .view-settings .settings-route-panel .group-basics .settings-row.engine-choice { grid-template-columns: minmax(0,1fr); }
+}
+
 /* Reusable settings disclosure (AI examples / reading practice groups) */
 .settings-disclosure { border-top: 1px solid var(--border); }
 .settings-disclosure-trigger {

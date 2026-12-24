@@ -246,7 +246,78 @@ function mountSettingsRoutePanels() {
   if (advToggleRow) advToggleRow.remove();
 
   legacy.remove();
+  mountSoundGroups(panels['card-sound']);
   settingsPanelsMounted = true;
+}
+
+// Перемещаем исходные узлы: ссылки, обработчики и значения полей не меняются.
+function settingsGroup(box, id, title, glyph, open = false) {
+  const icons = {
+    voice:'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
+    key:'M14 13a5.5 5.5 0 1 0-3-3L3 18v3h4v-3h3zM17 7h.1',
+    cache:'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
+    book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+    sliders:'M3 7h5m4 0h9M3 17h10m4 0h4M8 5h4v4H8zM13 15h4v4h-4z',
+    clock:'M12 7v5l4 2M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',
+    alert:'M12 9v4m0 4v.1M12 3 2 21h20z',
+    cards:'M3 8h14v13H3zM7 4h14v13',
+    screen:'M3 4h18v13H3zM8 21h8m-4-4v4'
+  };
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'settings-disclosure-trigger';
+  trigger.id = `group-${id}-trigger`;
+  trigger.innerHTML = `<svg class="group-glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[glyph]}"/></svg><span class="settings-disclosure-title"></span><span class="group-summary"></span><svg class="settings-disclosure-chevron" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>`;
+  const label = trigger.querySelector('.settings-disclosure-title');
+  label.dataset.i18n = title;
+  label.textContent = t(title);
+  const panel = document.createElement('div');
+  panel.className = 'settings-disclosure-panel';
+  panel.id = `group-${id}-panel`;
+  panel.setAttribute('role', 'region');
+  panel.setAttribute('aria-labelledby', trigger.id);
+  trigger.setAttribute('aria-controls', panel.id);
+  box.classList.add('settings-group', 'settings-disclosure');
+  box.dataset.disclosureId = `group-${id}`;
+  box.dataset.defaultOpen = String(open);
+  box.prepend(trigger, panel);
+  return {panel, summary:trigger.querySelector('.group-summary')};
+}
+
+function mountSoundGroups(route) {
+  const base = route.querySelector('.settings-block');
+  if (!base) return;
+  base.classList.add('group-basics');
+  const engine = base.querySelector('#ttsEngine').closest('.settings-row');
+  engine.classList.remove('settings-control-stack');
+  engine.classList.add('engine-choice');
+  const row = base.querySelector('#chirpKey').closest('.settings-row');
+  const group = (id, title, glyph, open) => {
+    const box = document.createElement('div');
+    box.className = 'settings-block';
+    route.append(box);
+    return settingsGroup(box, id, title, glyph, open);
+  };
+  const speech = group('speech', 'groups.speech', 'voice', true);
+  const voice = document.createElement('div');
+  voice.className = 'group-voices';
+  voice.append(...row.querySelectorAll('.voice-picker'));
+  row.querySelector('[data-i18n="chirp.test"]')?.remove();
+  const speed = base.querySelector('.tts-rate-row');
+  speech.panel.append(voice, row.querySelector('#chirpStatus'), speed);
+  const service = group('chirp', 'groups.chirp', 'key');
+  service.panel.append(row);
+  service.summary.classList.add('usage-summary');
+  const cache = group('cache', 'groups.cache', 'cache');
+  const tools = base.querySelector('#audioAge').closest('.settings-row');
+  tools.querySelector('strong').remove();
+  cache.summary.append(tools.querySelector('#audioStats'));
+  const actions = document.createElement('div');
+  actions.className = 'group-actions';
+  actions.append(tools.querySelector('#audioZip'), tools.querySelector('#audioClear'));
+  tools.querySelector('#audioMessage').before(actions);
+  tools.classList.add('cache-controls');
+  cache.panel.append(tools);
 }
 
 /* P21: Dynamic summaries for settings home route buttons */
@@ -990,12 +1061,15 @@ function setupSettingsDisclosures(root = document) {
       trigger.setAttribute("aria-expanded", String(open));
     };
     const list = Array.isArray(state.settings.expandedBlocks) ? state.settings.expandedBlocks : [];
-    apply(list.includes(key(id)));
+    // Группы интерфейса помнят положение в пределах сеанса, без записи в резервную копию.
+    const local = box.classList.contains('settings-group');
+    apply(local ? (trigger.getAttribute('aria-expanded') ?? box.dataset.defaultOpen) === 'true' : list.includes(key(id)));
     if (trigger.dataset.disclosureBound) return;
     trigger.dataset.disclosureBound = "1";
     trigger.addEventListener("click", () => {
       const open = panel.hidden;
       apply(open);
+      if (local) return;
       const set = new Set(Array.isArray(state.settings.expandedBlocks) ? state.settings.expandedBlocks : []);
       if (open) set.add(key(id)); else set.delete(key(id));
       state.settings.expandedBlocks = [...set];

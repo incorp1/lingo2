@@ -174,8 +174,14 @@
       value.textContent = '(' + percent.toFixed(2) + '%)';
       label.textContent = t('chirp.usage', { count, limit }) + ' ';
       label.appendChild(value);
+      const summary = $('.usage-summary');
+      if (summary) summary.replaceChildren(value.cloneNode(true));
     }
-    catch { label.textContent = t('chirp.storage'); }
+    catch {
+      label.textContent = t('chirp.storage');
+      const summary = $('.usage-summary');
+      if (summary) summary.textContent = '—';
+    }
   }
 
   async function cached(text, lang, voice = voiceFor(state.settings, lang)) {

@@ -69,6 +69,8 @@
 
 ## 2. Файлы и границы ответственности
 
+Группы настроек: `js/settings.js` → `settingsGroup`, `mountSoundGroups`, `setupSettingsDisclosures`. Общие стили в `css/settings-polish.css`. Состояние новых панелей остаётся в DOM на время сеанса, сохранение двух групп ИИ не изменено. В «Звуке» `#audioStats` и процент `showUsage` видны на заголовках.
+
 
 ```text
 /
