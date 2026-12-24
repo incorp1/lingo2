@@ -250,7 +250,7 @@ window.I18N.en = {
     "settings.theme.light": "Light",
     "settings.theme.dark": "Dark",
     "settings.theme.auto": "Auto",
-    "settings.theme.autoSystem": "Auto · follows system",
+    "settings.theme.autoSystem": "System",
     "settings.resetProgress": "Reset progress",
     "settings.resetProgressHint": "Cards and decks will remain",
     "settings.deleteAll": "Delete everything",

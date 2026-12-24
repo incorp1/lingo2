@@ -209,7 +209,7 @@ function mountSettingsRoutePanels() {
                block.classList.contains("easy-block") ||
                block.classList.contains("leech-block")) {
       panels.learning.appendChild(block);
-    } else if (block.classList.contains("danger") || block.querySelector("#exportBtn")) {
+    } else if (block.classList.contains("danger") || block.classList.contains("recovery-block") || block.querySelector("#exportBtn")) {
       panels.data.appendChild(block);
     } else if (block.querySelector("#setAutoTTS")) {
       const themeRow = block.querySelector("#setTheme")?.closest(".settings-row");
@@ -247,7 +247,62 @@ function mountSettingsRoutePanels() {
 
   legacy.remove();
   mountSoundGroups(panels['card-sound']);
+  mountDetailGroups(panels);
   settingsPanelsMounted = true;
+}
+
+function mountDetailGroups(panels) {
+  function wrap(box, id, glyph, open, title) {
+    if (!box) return;
+    const heading = box.querySelector(':scope > .block-heading, :scope > h3');
+    const key = title || heading?.querySelector('h3')?.dataset.i18n || heading?.dataset.i18n;
+    if (!key) return;
+    const hint = heading?.querySelector('.block-desc');
+    heading?.remove();
+    const controls = Array.from(box.children);
+    const {panel} = settingsGroup(box, id, key, glyph, open);
+    panel.append(...controls);
+    if (hint) {
+      const help = document.createElement('div');
+      help.className = 'group-help';
+      help.append(hint);
+      box.append(help);
+      box.classList.add('with-group-help');
+    }
+  }
+  const learning = panels.learning;
+  const language = learning.querySelector('#setLearningLanguage')?.closest('.settings-block');
+  if (language) {
+    language.classList.add('group-basics');
+    const row = language.querySelector('.setting-row');
+    row.classList.add('settings-row');
+    const hint = language.querySelector('.block-desc');
+    hint.classList.replace('block-desc','row-hint');
+    hint.classList.add('js-tooltip');
+    row.append(hint);
+    language.querySelector('.block-heading').remove();
+  }
+  wrap(learning.querySelector('.algo-selector')?.closest('.settings-block'), 'schedule', 'clock', true);
+  wrap(learning.querySelector('.card-front-mode-block'), 'cards', 'cards', true, 'groups.cards');
+  wrap(learning.querySelector('#setIntervalMod')?.closest('.settings-block'), 'interval', 'sliders', false);
+  wrap(panels.appearance.querySelector('.appearance-settings-block'), 'display', 'screen', true, 'groups.display');
+  const data = panels.data;
+  wrap(data.querySelector('#exportBtn')?.closest('.settings-block'), 'backup', 'cache', true);
+  wrap(data.querySelector('.danger'), 'reset', 'alert', false, 'groups.reset');
+  const ai = panels.generation.querySelector('.ai-block');
+  if (ai) {
+    ai.classList.add('group-basics');
+    const extra = ai.querySelector('#aiExtra');
+    const connection = document.createElement('div');
+    connection.className = 'settings-block';
+    connection.append(...extra.querySelectorAll(':scope > .settings-row'), extra.querySelector('#aiTestStatus'));
+    connection.querySelector('#setAiKey').closest('.settings-row').classList.add('settings-control-stack');
+    wrap(connection, 'connection', 'key', state.settings.aiMode === 'ai', 'groups.connection');
+    ai.after(connection, extra);
+    for (const section of extra.querySelectorAll('.settings-disclosure')) {
+      section.classList.add('settings-block', 'prompt-group');
+    }
+  }
 }
 
 // Перемещаем исходные узлы: ссылки, обработчики и значения полей не меняются.

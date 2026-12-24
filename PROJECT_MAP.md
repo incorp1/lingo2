@@ -69,7 +69,7 @@
 
 ## 2. Файлы и границы ответственности
 
-Группы настроек: `js/settings.js` → `settingsGroup`, `mountSoundGroups`, `setupSettingsDisclosures`. Общие стили в `css/settings-polish.css`. Состояние новых панелей остаётся в DOM на время сеанса, сохранение двух групп ИИ не изменено. В «Звуке» `#audioStats` и процент `showUsage` видны на заголовках.
+Группы настроек: `js/settings.js` → `settingsGroup`, `mountSoundGroups`, `mountDetailGroups`, `setupSettingsDisclosures`. Общие стили в `css/settings-polish.css`. Новые группы помнят положение в DOM до перезапуска, прежние группы обучения и промптов сохраняют `expandedBlocks`. `#audioStats` и процент `showUsage` видны на заголовках. `#aiExtra` содержит группы промптов; провайдер, ключ, модель и статус — в `#group-connection-panel`. Восстановление последнего изменения — в разделе данных вне сворачиваемых групп.
 
 
 ```text

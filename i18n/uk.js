@@ -311,7 +311,7 @@ window.I18N.uk = {
     "settings.theme.light": "Світла",
     "settings.theme.dark": "Темна",
     "settings.theme.auto": "Авто",
-    "settings.theme.autoSystem": "Авто · як у системі",
+    "settings.theme.autoSystem": "Системна",
     "settings.resetProgress": "Скинути прогрес",
     "settings.resetProgressHint": "Картки й колоди залишаться",
     "settings.deleteAll": "Видалити все",
