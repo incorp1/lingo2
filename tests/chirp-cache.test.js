@@ -46,6 +46,39 @@ test('Chirp: сроки, отмена, прослушивание между п�
   }
 });
 
+test('Chirp ZIP: пустой кэш, два MP3 и указатель с Юникодом', async () => {
+  const factory = new IDBFactory();
+  const {api} = setup(factory);
+  await api.cacheStats();
+  const db = await new Promise(resolve => {
+    const open = factory.open('lingo-chirp');
+    open.onsuccess = () => resolve(open.result);
+  });
+  const window = {};
+  vm.runInNewContext(fs.readFileSync('js/chirp-archive.js','utf8'), {window, TextEncoder, Blob});
+  assert.equal(await window.chirpArchive(db), null);
+  await api.audio('Hei ø','nb-NO');
+  await api.audio('Hello','en-US');
+  const zip = Buffer.from(await (await window.chirpArchive(db)).arrayBuffer());
+  assert.equal(zip.readUInt32LE(zip.length-22), 0x06054b50);
+  assert.equal(zip.readUInt16LE(zip.length-12), 3);
+  let pos = zip.readUInt32LE(zip.length-6);
+  const files = {};
+  for (let i=0; i<3; i++) {
+    assert.equal(zip.readUInt32LE(pos), 0x02014b50);
+    const n = zip.readUInt16LE(pos+28);
+    const start = zip.readUInt32LE(pos+42) + 30 + n;
+    const name = zip.toString('utf8', pos+46, pos+46+n);
+    files[name] = zip.toString('utf8', start, start + zip.readUInt32LE(pos+24));
+    pos += 46+n;
+  }
+  const entries = JSON.parse(files['index.json']);
+  assert.equal(entries.length, 2);
+  assert.equal(entries[1].text, 'Hei ø');
+  for (const item of entries) assert.equal(files[item.file], 'ID3');
+  db.close();
+});
+
 function setup(indexedDB = new IDBFactory(), Date = globalThis.Date) {
   const settings = {chirpKey:'test', chirpVoiceEn:'Leda', chirpVoiceNb:'Fenrir'};
   const calls = [];

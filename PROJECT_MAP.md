@@ -138,7 +138,7 @@ storage.js → fsrs.js → ai.js → seed.js
 → i18n/uk.js → i18n/ru.js → i18n/en.js → i18n/runtime.js
 → tooltips.js → backup.js
 → js/state.js → js/scheduler.js → js/ui.js → js/study.js
-→ js/decks.js → js/stats.js → js/chirp.js → js/speech-choice.js → js/practice-reader.js → js/settings.js → js/ai-practice.js
+→ js/decks.js → js/stats.js → js/chirp-archive.js → js/chirp.js → js/speech-choice.js → js/practice-reader.js → js/settings.js → js/ai-practice.js
 → js/cards.js → js/import-export.js → js/selection.js → js/choices.js
 → js/learning-language.js
 → js/edge-menu.js → js/motion.js → js/app-shell.js
@@ -167,6 +167,8 @@ storage.js → fsrs.js → ai.js → seed.js
 
 
 ### Где что хранится
+
+Настройки → Звук → Аудиокэш: `js/chirp.js` (`cacheStats`, `cleanup`, `bindCache`). Строго старше срока, перепроверка после подтверждения, удаление `meta` и `mp3` одной транзакцией. Предзагрузка существующих MP3 не меняет дату. `js/chirp-archive.js` читает курсором все MP3 и добавляет `index.json` с языком, голосом и текстом в ZIP32 без ключей. Это не полная копия данных. Проверки: `tests/chirp-cache.test.js`.
 
 
 - IndexedDB: БД `lingo-cards`, версия схемы **3**. Хранилища: `kv`, `cards`, `decks`, `settings`, `reviewEvents`, `practiceHistory`, `recoverySnapshots`.

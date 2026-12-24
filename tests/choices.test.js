@@ -13,6 +13,8 @@ async function setup(t) {
   const { document, MutationObserver, Event } = window;
   document.body.innerHTML = '<select size="1" aria-label="Язык"><option value="en">English</option><option value="nb">Norsk</option></select>';
   const field = document.querySelector('select');
+  // happy-dom не отражает атрибут size в свойстве HTMLSelectElement.
+  if (field.size === undefined) field.size = Number(field.getAttribute('size'));
   field.getBoundingClientRect = () => ({left: 10, top: 80, bottom: 120, width: 180, height: 40});
   const events = [];
   for (const name of ['focus', 'input', 'change']) field.addEventListener(name, () => events.push(name));

@@ -63,7 +63,7 @@ function bindAppChoices() {
   const optionByButton = new WeakMap();
   function choose(option, keyboard = false) {
     const control = field;
-    if (!control || control.disabled || option.closest('select') !== control || option.matches(':disabled')) return;
+    if (!control || control.disabled || !control.contains(option) || option.matches(':disabled')) return;
     const changed = control.selectedIndex !== option.index;
     control.selectedIndex = option.index;
     close(keyboard);
@@ -90,7 +90,7 @@ function bindAppChoices() {
   function populate() {
     const fragment = document.createDocumentFragment();
     const actions = window.LCChirp?.voiceActions(field);
-    const options = [...field.options];
+    const options = [...field.querySelectorAll('option')];
     if (actions) options.sort((a, b) => Number(actions.has(b.value)) - Number(actions.has(a.value)));
     for (const option of options) {
       if (option.hidden || option.parentElement.hidden) continue;
@@ -101,7 +101,7 @@ function bindAppChoices() {
       button.className = 'choice-option';
       button.disabled = option.matches(':disabled');
       button.setAttribute('aria-pressed', String(option.selected));
-      button.textContent = option.label;
+      button.textContent = option.label || option.textContent;
       optionByButton.set(button, option);
       button.onclick = () => choose(option);
       row.appendChild(button);
@@ -111,8 +111,8 @@ function bindAppChoices() {
     items.replaceChildren(fragment);
     if (!items.children.length) return close();
     position();
-    const selected = items.querySelector('.choice-option[aria-pressed="true"]:enabled');
-    const first = items.querySelector('.choice-option:enabled');
+    const selected = items.querySelector('.choice-option[aria-pressed="true"]:not([disabled])');
+    const first = items.querySelector('.choice-option:not([disabled])');
     const pinned = actions && options.some(option => actions.has(option.value));
     items.scrollTop = 0;
     focusItem(pinned ? first : selected || first);
@@ -181,7 +181,7 @@ function bindAppChoices() {
       if (!field || !typing) return;
     }
     if (key === 'Escape') return close(true);
-    const buttons = [...items.querySelectorAll(key === 'Tab' ? 'button:enabled' : '.choice-option:enabled')];
+    const buttons = [...items.querySelectorAll(key === 'Tab' ? 'button:not([disabled])' : '.choice-option:not([disabled])')];
     if (!buttons.length) return close();
     const current = document.activeElement;
     const index = buttons.indexOf(key !== 'Tab' && current.classList.contains('choice-star') ? current.previousElementSibling : current);

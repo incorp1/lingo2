@@ -311,8 +311,29 @@
     const clear = $('#audioClear');
     const age = $('#audioAge');
     const message = $('#audioMessage');
+    const zip = $('#audioZip');
+    zip.onclick = async () => {
+      zip.disabled = clear.disabled = true;
+      const progress = count => { message.textContent = t('cache.packing', {count}); };
+      progress(0);
+      try {
+        const archive = await window.chirpArchive(await database(), progress);
+        if (!archive) { message.textContent = t('cache.empty'); return; }
+        const name = `lingo-chirp-${new Date().toISOString().slice(0,10)}.zip`;
+        message.textContent = '';
+        // Прямое нажатие для Safari, если после долгой сборки потеряна активация пользователя.
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(archive);
+        link.download = name;
+        link.textContent = name;
+        message.appendChild(link);
+        setTimeout(() => { URL.revokeObjectURL(link.href); link.remove(); }, 120000);
+        link.click();
+      } catch { message.textContent = t('cache.failed'); }
+      finally { zip.disabled = clear.disabled = false; }
+    };
     clear.onclick = async () => {
-      clear.disabled = age.disabled = true;
+      zip.disabled = clear.disabled = age.disabled = true;
       message.textContent = '…';
       try {
         const period = age.options[age.selectedIndex].textContent;
@@ -325,7 +346,7 @@
           await showCache();
         }
       } catch { message.textContent = t('chirp.storage'); }
-      finally { clear.disabled = age.disabled = false; }
+      finally { zip.disabled = clear.disabled = age.disabled = false; }
     };
   }
 
