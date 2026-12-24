@@ -935,7 +935,7 @@ select {
 }
 
 @media (max-width: 640px) {
-  select:not(#edType):not(#edDeck) {
+  select:not(#edType):not(#edDeck):not(.view-settings select) {
     box-sizing: border-box;
     width: min(calc(var(--select-text-width, 0px) + 34px), 100%) !important;
     max-width: 100%;

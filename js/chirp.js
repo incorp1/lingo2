@@ -353,9 +353,13 @@
       message.textContent = '…';
       try {
         const period = age.options[age.selectedIndex].textContent;
-        const result = await cleanup(Number(age.value), stats => window.confirm(
-          t('cache.confirm', {period}) + '\n' + cacheLabel(stats)
-        ));
+        const result = await cleanup(Number(age.value), stats => confirmDialog({
+          title: t('cache.title'),
+          message: t('cache.confirm', {period}),
+          detail: cacheLabel(stats),
+          confirmLabel: t('cache.clear'),
+          danger: true
+        }));
         message.textContent = !result ? '' : result.count ? t('cache.removed', {count:result.count}) : t('cache.none');
         if (result?.count) {
           for (const lang of Object.keys(fields)) updateSampleIcon(lang, voiceFor(state.settings, lang));

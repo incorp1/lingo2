@@ -1006,6 +1006,7 @@
   font-weight: 500;
   line-height: normal;
 }
+.view-settings .settings-route-panel .voice-picker select,
 .view-settings .settings-route-panel .settings-row select {
   -webkit-appearance: none;
   appearance: none;
@@ -1157,12 +1158,13 @@
 }
 .view-settings .group-voices .voice-picker { gap: 6px; padding: 9px 0; }
 .view-settings .group-voices .voice-picker label { margin: 0; font-size: 13px; color: var(--ink-muted); }
-.view-settings .group-voices select {
-  height: 44px; margin: 0; border: 1px solid var(--border); border-radius: 10px;
-  background-color: var(--bg-elev); color: var(--ink); padding: 0 10px;
+.view-settings .settings-route-panel .settings-group .voice-picker select {
+  box-sizing: border-box;
+  width: 100% !important;
+  height: 44px;
+  margin: 0;
+  text-overflow: ellipsis;
 }
-.view-settings .group-voices .voice-action { border-radius: 11px; background: var(--accent-soft); }
-.view-settings .group-voices select + .voice-action { background: var(--accent); color: var(--bg); }
 .view-settings .settings-group .tts-rate-control { gap: 0; width: 100%; }
 .view-settings .settings-group .tts-rate-slider-line { min-height: 44px; }
 .view-settings .settings-group .tts-rate-slider-line output { color: var(--accent); font-weight: 600; }
@@ -1225,7 +1227,14 @@
 .view-settings #settings-generation .settings-group .settings-row:first-child { border-top: 0; }
 .view-settings #settings-generation .settings-group .ai-key-row input { width: 0 !important; flex: 1; }
 .view-settings #settings-generation .settings-group .ai-model-controls select { width: 0 !important; flex: 1; }
-.view-settings .settings-route-panel .settings-group .settings-row .btn { white-space: normal; }
+.view-settings .settings-route-panel .settings-group .settings-row .btn {
+  box-sizing: border-box;
+  min-width: 0;
+  padding-inline: 10px !important;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
 .view-settings .settings-route-panel .settings-group .settings-row > .study-mode-picker { display: block; }
 
 /* Reusable settings disclosure (AI examples / reading practice groups) */
