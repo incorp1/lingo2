@@ -123,7 +123,7 @@
   function bindBlockDesc(desc) {
     var heading = desc.closest(".block-heading");
     var title = heading && heading.querySelector("h3");
-    var anchor = title || desc.parentElement;
+    var anchor = title || desc.parentElement.querySelector(':scope > h3') || desc.parentElement;
     if (!anchor) return;
     if (anchor.querySelector(":scope > .info-tip-wrap")) return;
     var wrap = document.createElement("span");
@@ -183,6 +183,11 @@
   function initTooltips(root) {
     root = root || document;
     getBubble();
+    // Не скрываем счётчики, результаты операций и заголовок проб голосов.
+    root.querySelectorAll('.settings-block .block-desc[data-i18n], .settings-block .row-hint[data-i18n]').forEach(function (source) {
+      var key = source.getAttribute('data-i18n');
+      if (/hint$|\.desc$/i.test(key) && !source.matches('[role="status"]')) source.classList.add('js-tooltip');
+    });
     var descs = root.querySelectorAll(".block-desc.js-tooltip, #settings-learning .block-desc");
     for (var i = 0; i < descs.length; i++) bindBlockDesc(descs[i]);
     var hints = root.querySelectorAll(".row-hint.js-tooltip, #settings-learning .row-hint");

@@ -34,7 +34,7 @@
   }
 
   .view-settings .settings-route-list {
-    gap: 17px;
+    gap: 9px;
   }
 
   .view-settings .settings-group-label {
@@ -113,8 +113,8 @@
   }
 
   .view-settings .settings-block {
-    padding: 12px;
-    margin-bottom: 11px;
+    padding: 6px 12px;
+    margin-bottom: 7px;
     border-radius: 13px;
     box-shadow: 0 1px 0 transparent;
   }
@@ -265,7 +265,7 @@
    */
   .view-settings #settings-learning {
     display: grid;
-    gap: 17px;
+    gap: 9px;
   }
 
   .view-settings #settings-learning[hidden] {
@@ -384,7 +384,7 @@
    */
   .view-settings #settings-generation {
     display: grid;
-    gap: 17px;
+    gap: 9px;
   }
 
   .view-settings #settings-generation[hidden] {
@@ -948,23 +948,26 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(128px, 44%);
   align-items: center;
-  column-gap: 12px;
-  row-gap: 8px;
+  column-gap: 8px;
+  row-gap: 5px;
   height: auto;
-  min-height: 48px;
+  min-height: 44px;
   margin: 0;
-  padding: 10px 0;
+  padding: 5px 0;
 }
 .view-settings .settings-route-panel .settings-row.toggle {
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .view-settings .settings-route-panel .settings-row.with-hint {
   align-items: center;
-  padding: 10px 0;
+  padding: 5px 0;
 }
 .view-settings .settings-route-panel .settings-block[class*="-settings-block"] .settings-row {
-  padding: 10px 14px;
+  padding: 5px 12px;
 }
+.view-settings .settings-route-panel .row-hint:empty { display: none; }
+.view-settings .settings-route-panel .settings-row.settings-control-stack { gap: 5px; }
+.view-settings .settings-route-panel .settings-row.settings-control-stack .btn { min-height: 40px; margin: 0; padding-block: 6px; }
 .view-settings .settings-route-panel .settings-row > div:first-child {
   display: flex;
   flex-direction: column;
@@ -1004,8 +1007,24 @@
   line-height: normal;
 }
 .view-settings .settings-route-panel .settings-row select {
-  padding-right: 30px !important;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  padding: 0 32px 0 10px !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+  background-color: var(--bg-elev) !important;
+  background-image: linear-gradient(45deg, transparent 45%, currentColor 46% 66%, transparent 67%), linear-gradient(135deg, transparent 34%, currentColor 35% 55%, transparent 56%) !important;
+  background-position: right 16px center, right 10px center !important;
+  background-size: 6px 6px !important;
+  background-repeat: no-repeat !important;
+  color: var(--ink);
+  text-align: left;
   text-overflow: ellipsis;
+}
+.view-settings .settings-route-panel .settings-row select:is(:focus-visible, [aria-expanded="true"]) {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px var(--accent-soft);
 }
 .view-settings .settings-route-panel .settings-row input[type="number"] {
   text-align: center;
@@ -1028,7 +1047,7 @@
   min-width: 0;
   grid-template-columns: minmax(0, 1fr) 44px 44px;
   align-items: center;
-  gap: 6px 2px;
+  gap: 2px;
 }
 .view-settings .voice-picker label { grid-column: 1 / -1; }
 .view-settings .voice-picker select { width: 100%; min-width: 0; font-size: 16px; }
@@ -1080,11 +1099,11 @@
 /* Заголовки блоков не прижимаются к верхней кромке карточки. */
 .view-settings .settings-route-panel .settings-block > :is(h3, .block-heading):first-child {
   margin: 0;
-  padding: 14px 0 8px;
+  padding: 8px 0 4px;
 }
 .view-settings .settings-route-panel .settings-block > .block-header:first-child {
-  padding-top: 12px;
-  padding-bottom: 10px;
+  padding-top: 7px;
+  padding-bottom: 5px;
   align-items: center;
 }
 .view-settings .settings-route-panel .settings-row > label:first-child {
