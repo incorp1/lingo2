@@ -159,7 +159,7 @@ window.SpeechChoice = (() => {
         if (!live()) return;
         releaseCardAudio();
         if (mode === 'chirp') {
-          const reason = ['chirp.limit','chirp.empty','chirp.storage'].includes(error.message) ? error.message : 'chirp.error';
+          const reason = ['chirp.minute','chirp.limit','chirp.empty','chirp.storage'].includes(error.message) ? error.message : 'chirp.error';
           toast(t(reason), {error:true});
           hooks.fallback?.();
         }

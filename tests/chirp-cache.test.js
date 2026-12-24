@@ -79,6 +79,27 @@ test('Chirp ZIP: пустой кэш, два MP3 и указатель с Юни
   db.close();
 });
 
+test('Chirp: 19 запросов за скользящую минуту для двух вкладок, кэш не ограничен', async () => {
+  let now = 45000;
+  const clock = class extends Date { static now() { return now; } };
+  const db = new IDBFactory();
+  const a = setup(db, clock), b = setup(db, clock);
+  await a.api.audio('old','en-US');
+  now += 20000;
+  const results = await Promise.allSettled(Array.from({length:19}, (_,i) =>
+    (i % 2 ? a : b).api.audio(String(i).padStart(2,'0'), 'en-US')));
+  assert.equal(results.filter(r => r.reason?.message === 'chirp.minute').length, 1);
+  assert.equal(await b.api.reserve(0), 39);
+  now += 39999;
+  await assert.rejects(b.api.audio('old','en-US',true), /chirp.minute/);
+  assert.equal((await b.api.audio('old','en-US')).size, 3);
+  assert.equal(a.calls.length + b.calls.length, 19);
+  now++;
+  await b.api.audio('old','en-US',true);
+  await assert.rejects(a.api.audio('next','en-US'), /chirp.minute/);
+  assert.equal(await a.api.reserve(0),42);
+});
+
 function setup(indexedDB = new IDBFactory(), Date = globalThis.Date) {
   const settings = {chirpKey:'test', chirpVoiceEn:'Leda', chirpVoiceNb:'Fenrir'};
   const calls = [];

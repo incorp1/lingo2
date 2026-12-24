@@ -138,16 +138,26 @@
   }
 
   async function reserve(count) {
+    let throttled = false;
     const total = await transaction('usage', count ? 'readwrite' : 'readonly', store => {
       const month = new Date().toISOString().slice(0, 7);
       const read = store.get(month);
       let next;
       read.onsuccess = () => {
         next = (read.result ?? 0) + count;
-        if (count && next <= limit) store.put(next, month);
+        if (!count || next > limit) return;
+        const history = store.get('requests');
+        history.onsuccess = () => {
+          const now = Date.now();
+          const recent = (history.result || []).filter(time => time > now - 60000);
+          if (recent.length >= 19) { throttled = true; return; }
+          store.put([...recent, now], 'requests');
+          store.put(next, month);
+        };
       };
       return () => next;
     });
+    if (throttled) throw new Error('chirp.minute');
     if (total > limit) throw new Error('chirp.limit');
     return total;
   }
@@ -392,7 +402,7 @@
       } catch (error) {
         if (current !== speechGeneration) return;
         releaseCardAudio();
-        status.textContent = ['chirp.storage', 'chirp.limit', 'chirp.empty'].includes(error.message)
+        status.textContent = ['chirp.minute', 'chirp.storage', 'chirp.limit', 'chirp.empty'].includes(error.message)
           ? t(error.message) : [t('chirp.error'), error.detail].filter(Boolean).join(' ');
       } finally {
         if (current === speechGeneration) speechLoading(false);

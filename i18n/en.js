@@ -191,6 +191,7 @@ window.I18N.en = {
     "speech.failed": "Audio playback failed",
     "chirp.example": "Listen to example",
     "chirp.engine": "Speech engine",
+    "chirp.minute": "Chirp: 19 requests per minute reached. Try again shortly.",
     "chirp.system": "System voice",
     "chirp.hint": "Chirp sends text to Google. The system voice is used when audio is unavailable.",
     "cache.title": "Chirp audio cache",
