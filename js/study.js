@@ -307,14 +307,13 @@ function renderStudy() {
     updateUndoBtn();
     $("#editCurrentBtn").onclick = () => openCardEditor(card.id);
     $("#wordInfoBtn").onclick = () => openWordInfo(card);
-    $("#ttsBtn").onclick = () => {
-      // Кнопка всегда произносит только слово карточки на языке обучения:
-      // в режиме «Предложение» не читается весь контекст, а на обратной
-      // стороне (русский/украинский фронт) слово доступно после показа ответа.
+    const wordButton = $('#ttsBtn');
+    if (!wordButton.disabled) SpeechChoice.bind(wordButton, refresh => {
       const toSpeak = cardEnglishTerm(card);
-      if (!toSpeak) return;
+      if (!toSpeak || wordButton.disabled || session?.currentId !== card.id) return;
+      if (refresh) return SpeechChoice.play(wordButton, toSpeak, learningSpeechLocale(), 'refresh');
       speak(toSpeak, { lang: learningSpeechLocale() });
-    };
+    }, {label:t('speech.refreshWord'), hint:t('speech.holdWord')});
   }
 
   syncExampleRefreshBar();

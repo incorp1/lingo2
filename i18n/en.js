@@ -187,6 +187,8 @@ window.I18N.en = {
     "speech.pause": "Pause",
     "speech.resume": "Resume",
     "speech.seek": "Seek to word",
+    "speech.refreshWord": "Regenerate word audio",
+    "speech.holdWord": "Hold to regenerate word audio with Google Chirp",
     "speech.hold": "Hold to choose Google Chirp 3 HD",
     "speech.failed": "Audio playback failed",
     "chirp.example": "Listen to example",

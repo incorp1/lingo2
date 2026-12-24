@@ -248,6 +248,8 @@ window.I18N.uk = {
     "speech.pause": "Пауза",
     "speech.resume": "Продовжити",
     "speech.seek": "Перейти до слова",
+    "speech.refreshWord": "Згенерувати озвучення знову",
+    "speech.holdWord": "Утримуйте, щоб знову озвучити слово через Google Chirp",
     "speech.hold": "Утримуйте для вибору Google Chirp 3 HD",
     "speech.failed": "Не вдалося відтворити звук",
     "chirp.example": "Прослухати приклад",

@@ -186,6 +186,8 @@ window.I18N.ru = {
     "speech.pause": "Пауза",
     "speech.resume": "Продолжить",
     "speech.seek": "Перейти к слову",
+    "speech.refreshWord": "Перегенерировать озвучку",
+    "speech.holdWord": "Удерживайте, чтобы заново озвучить слово через Google Chirp",
     "speech.hold": "Удерживайте для выбора Google Chirp 3 HD",
     "speech.failed": "Не удалось воспроизвести звук",
     "chirp.example": "Прослушать пример",

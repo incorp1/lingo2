@@ -61,7 +61,8 @@ window.SpeechChoice = (() => {
     menu = document.createElement('button');
     menu.className = 'speech-choice';
     menu.type = 'button';
-    menu.innerHTML = '<b aria-hidden="true">G</b> Google Chirp 3 HD';
+    menu.innerHTML = '<b aria-hidden="true">G</b>';
+    menu.append(button.dataset.speechLabel || 'Google Chirp 3 HD');
     menu.onclick = event => {
       event.stopPropagation();
       close();
@@ -89,11 +90,12 @@ window.SpeechChoice = (() => {
       close();
     } else if (event.key === 'Tab') close();
   }, true);
-  function bind(button, action) {
+  function bind(button, action, {label, hint} = {}) {
     let timer, origin, held = false;
     button.classList.add('speech-trigger');
     button.setAttribute('aria-expanded', 'false');
-    button.title = t('speech.hold');
+    button.title = hint || t('speech.hold');
+    if (label) button.dataset.speechLabel = label;
     const end = () => { clearTimeout(timer); origin = null; };
     function start(point) {
       end();
@@ -152,15 +154,16 @@ window.SpeechChoice = (() => {
     if (mode !== 'system') {
       speechLoading(true);
       try {
-        await playChirp(phrase, lang, null, generation, false, {cachedOnly:mode === 'cached', end:finish, error:failed, clock:hooks.clock, fraction:hooks.fraction, audioPosition:hooks.audioPosition});
+        await playChirp(phrase, lang, null, generation, mode === 'refresh', {cachedOnly:mode === 'cached', end:finish, error:failed, clock:hooks.clock, fraction:hooks.fraction, audioPosition:hooks.audioPosition});
         started(true);
         return;
       } catch (error) {
         if (!live()) return;
         releaseCardAudio();
-        if (mode === 'chirp') {
+        if (mode === 'chirp' || mode === 'refresh') {
           const reason = ['chirp.minute','chirp.limit','chirp.empty','chirp.storage'].includes(error.message) ? error.message : 'chirp.error';
           toast(t(reason), {error:true});
+          if (mode === 'refresh') return;
           hooks.fallback?.();
         }
       } finally { if (live()) speechLoading(false); }

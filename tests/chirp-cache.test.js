@@ -100,14 +100,22 @@ test('Chirp: 19 запросов за скользящую минуту для �
   assert.equal(await a.api.reserve(0),42);
 });
 
-function setup(indexedDB = new IDBFactory(), Date = globalThis.Date) {
+test('Chirp: при сбое перегенерации слова остаётся прежний MP3', async () => {
+  const db = new IDBFactory();
+  const original = await setup(db).api.audio('Hei.', 'nb-NO');
+  const {api} = setup(db, Date, async () => { throw new Error('network'); });
+  await assert.rejects(api.audio('Hei.', 'nb-NO', true), /network/);
+  assert.deepEqual(await (await api.audio('Hei.', 'nb-NO')).arrayBuffer(), await original.arrayBuffer());
+});
+
+function setup(indexedDB = new IDBFactory(), Date = globalThis.Date, request) {
   const settings = {chirpKey:'test', chirpVoiceEn:'Leda', chirpVoiceNb:'Fenrir'};
   const calls = [];
   const window = {};
-  const fetch = async (_, options) => {
+  const fetch = request || (async (_, options) => {
     calls.push(JSON.parse(options.body).voice.name);
     return {ok:true, json:async () => ({audioContent:'SUQz'})};
-  };
+  });
   vm.runInNewContext(fs.readFileSync('js/chirp.js', 'utf8'), {
     window, document:{querySelector: () => null}, state:{settings}, indexedDB, navigator:{onLine:true}, fetch,
     Date, setTimeout, clearTimeout, AbortController, atob, Blob,
