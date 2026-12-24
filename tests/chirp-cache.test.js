@@ -4,6 +4,25 @@ const { IDBFactory } = require('fake-indexeddb');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
+test('Chirp: обновление v1 сохраняет MP3 и считает байты', async () => {
+  const db = new IDBFactory();
+  await new Promise((resolve, reject) => {
+    const open = db.open('lingo-chirp', 1);
+    open.onupgradeneeded = () => {
+      open.result.createObjectStore('usage');
+      open.result.createObjectStore('mp3').put(new ArrayBuffer(42), JSON.stringify(['en-US','Leda','Hi']));
+    };
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => { open.result.close(); resolve(); };
+  });
+  const {api} = setup(db);
+  assert.deepEqual({...await api.cacheStats()}, {count:1, bytes:42});
+  assert.equal((await api.cached('Hi','en-US')).size, 42);
+  assert.deepEqual({...await api.cacheStats()}, {count:1, bytes:42});
+  await api.audio('Hi','en-US', true);
+  assert.deepEqual({...await api.cacheStats()}, {count:1, bytes:3});
+});
+
 function setup(indexedDB = new IDBFactory()) {
   const settings = {chirpKey:'test', chirpVoiceEn:'Leda', chirpVoiceNb:'Fenrir'};
   const calls = [];
@@ -13,7 +32,7 @@ function setup(indexedDB = new IDBFactory()) {
     return {ok:true, json:async () => ({audioContent:'SUQz'})};
   };
   vm.runInNewContext(fs.readFileSync('js/chirp.js', 'utf8'), {
-    window, state:{settings}, indexedDB, navigator:{onLine:true}, fetch,
+    window, document:{querySelector: () => null}, state:{settings}, indexedDB, navigator:{onLine:true}, fetch,
     setTimeout, clearTimeout, AbortController, atob, Blob,
   });
   return {api:window.LCChirp, calls, settings};

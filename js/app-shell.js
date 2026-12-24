@@ -196,6 +196,7 @@ async function playChirp(text, lang, rate, generation, refresh = false, hooks = 
   }
   try {
     await startCardAudio(blob, speed, generation, hooks);
+    if (generation === speechGeneration) window.LCChirp.markPlayed(blob).catch(() => {});
     if (generation === speechGeneration) hooks.clock?.(() => cardPlayer.currentTime / cardPlayer.duration);
     return;
   } catch (error) {
@@ -217,6 +218,7 @@ async function playChirp(text, lang, rate, generation, refresh = false, hooks = 
   const origin = context.currentTime;
   const fraction = hooks.fraction || 0;
   source.start(0, fraction * buffer.duration);
+  window.LCChirp.markPlayed(blob).catch(() => {});
   hooks.clock?.(() => fraction + (context.currentTime - origin) * speed / buffer.duration);
 }
 

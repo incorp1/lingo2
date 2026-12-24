@@ -29,18 +29,84 @@
     return new Blob([bytes], { type: 'audio/mpeg' });
   }
 
+  const blobIds = new WeakMap();
+  function identify(blob, id) {
+    blobIds.set(blob, id);
+    return blob;
+  }
+
+  async function markPlayed(blob) {
+    const id = blobIds.get(blob);
+    if (!id) return;
+    await transaction('meta', 'readwrite', store => {
+      const read = store.get(id);
+      read.onsuccess = () => {
+        if (read.result) store.put({ ...read.result, used: Date.now() }, id);
+      };
+    });
+  }
+
+  async function cacheStats() {
+    const db = await database();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('meta');
+      const cursor = tx.objectStore('meta').openCursor();
+      let count = 0, bytes = 0;
+      cursor.onsuccess = () => {
+        const row = cursor.result;
+        if (!row) return;
+        count++;
+        bytes += row.value.size;
+        row.continue();
+      };
+      tx.oncomplete = () => resolve({count, bytes});
+      tx.onabort = () => reject(tx.error);
+    });
+  }
+
+  function cacheLabel({count, bytes}) {
+    return t('cache.stats', {count, mb: bytes && bytes < 10000 ? '<0.01' : (bytes / 1000000).toFixed(2)});
+  }
+
+  let statsRequest = 0;
+  async function showCache() {
+    if (typeof $ !== 'function') return;
+    const label = $('#audioStats');
+    if (!label || !label.getClientRects().length) return;
+    const request = ++statsRequest;
+    try {
+      const stats = await cacheStats();
+      if (request === statsRequest) label.textContent = cacheLabel(stats);
+    } catch { label.textContent = t('chirp.storage'); }
+  }
+
   function database() {
     if (!opening) opening = new Promise((resolve, reject) => {
-      const request = indexedDB.open('lingo-chirp', 1);
-      const timer = setTimeout(() => reject(new Error('storage')), 4000);
-      request.onupgradeneeded = () => {
-        request.result.createObjectStore('mp3');
-        request.result.createObjectStore('usage');
+      const request = indexedDB.open('lingo-chirp', 2);
+      let expired = false;
+      const timer = setTimeout(() => { expired = true; reject(new Error('storage')); }, 4000);
+      request.onupgradeneeded = event => {
+        clearTimeout(timer);
+        const db = request.result;
+        if (event.oldVersion < 1) {
+          db.createObjectStore('mp3');
+          db.createObjectStore('usage');
+        }
+        const meta = db.createObjectStore('meta');
+        const used = Date.now();
+        const cursor = request.transaction.objectStore('mp3').openCursor();
+        cursor.onsuccess = () => {
+          const row = cursor.result;
+          if (!row) return;
+          meta.put({size: row.value.byteLength, used}, row.key);
+          row.continue();
+        };
       };
       request.onerror = () => { clearTimeout(timer); reject(request.error); };
       request.onsuccess = () => {
         clearTimeout(timer);
         const db = request.result;
+        if (expired) { db.close(); return; }
         db.onversionchange = db.onclose = () => { db.close(); opening = null; };
         resolve(db);
       };
@@ -54,7 +120,7 @@
       const db = await database();
       return await new Promise((resolve, reject) => {
         const tx = db.transaction(store, mode);
-        const result = action(tx.objectStore(store));
+        const result = action(tx.objectStore(Array.isArray(store) ? store[0] : store), tx);
         const timeout = setTimeout(() => {
           try { tx.abort(); } catch (e) {}
           reject(new Error('timeout'));
@@ -101,7 +167,7 @@
       const read = store.get(JSON.stringify([lang, voice, text]));
       return () => read.result;
     });
-    return bytes?.byteLength ? new Blob([bytes], { type: 'audio/mpeg' }) : null;
+    return bytes?.byteLength ? identify(new Blob([bytes], { type: 'audio/mpeg' }), JSON.stringify([lang, voice, text])) : null;
   }
 
   async function cachedSpeech(text, lang) {
@@ -123,7 +189,12 @@
       const blob = await synthesize(text, lang, voice, key, controller.signal);
       // При обновлении заменяем старый MP3 только после успешного синтеза.
       const bytes = await blob.arrayBuffer();
-      await transaction('mp3', 'readwrite', store => { store.put(bytes, id); });
+      await transaction(['mp3', 'meta'], 'readwrite', (store, tx) => {
+        store.put(bytes, id);
+        tx.objectStore('meta').put({size: bytes.byteLength, used: Date.now()}, id);
+      });
+      identify(blob, id);
+      showCache();
       if (text === sampleText(lang)) updateSampleIcon(lang, voice, true);
       return blob;
     } finally { clearTimeout(timer); }
@@ -218,9 +289,16 @@
       if (!picker.hidden) renderVoice(s, lang);
     }
     showUsage();
+    showCache();
   }
 
   function bind() {
+    database().catch(() => {});
+    if (window.IntersectionObserver && $('#audioStats')) {
+      new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) showCache();
+      }).observe($('#audioStats'));
+    }
     const status = $('#chirpStatus');
     resetPreview = () => { status.textContent = ''; };
     function persist(field, value) {
@@ -268,5 +346,5 @@
     $('#chirpRefreshNb').onclick = () => preview('nb-NO', true);
     render(state.settings);
   }
-  window.LCChirp = { bind, render, sampleText, synthesize, audio, cached, cachedSpeech, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
+  window.LCChirp = { bind, render, markPlayed, cacheStats, sampleText, synthesize, audio, cached, cachedSpeech, reserve, voiceFor, voiceActions, reset: () => resetPreview() };
 })();

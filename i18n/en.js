@@ -193,6 +193,8 @@ window.I18N.en = {
     "chirp.engine": "Speech engine",
     "chirp.system": "System voice",
     "chirp.hint": "Chirp sends text to Google. The system voice is used when audio is unavailable.",
+    "cache.title": "Chirp audio cache",
+    "cache.stats": "Recordings: {count} · {mb} MB",
     "chirp.usage": "Characters on this device this month (UTC): {count}/{limit}",
     "chirp.limit": "Monthly limit reached. Saved audio and the system voice are still available.",
     "chirp.storage": "Local storage unavailable. Google requests are paused.",
