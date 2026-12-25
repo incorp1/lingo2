@@ -235,7 +235,7 @@ function renderStudy() {
           <path class="tool-wave tool-wave-2" d="M18.5 5.5a9 9 0 0 1 0 13"/>
         </svg>
       </button>
-      <button class="edit-link info-link" id="wordInfoBtn"${session.revealed ? "" : " disabled"} title="${escape(t("study.info.button"))}" aria-label="${escape(t("study.info.button"))}">
+      <button class="edit-link info-link" id="wordInfoBtn"${session.revealed ? "" : " disabled"}${card.type === "cloze" && !String(card.info || "").trim() ? " hidden" : ""} title="${escape(t("study.info.button"))}" aria-label="${escape(t("study.info.button"))}">
         <svg class="tool-info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>
       </button>
       </div>
@@ -1110,12 +1110,13 @@ function renderWordInfoModal() {
   const generateBtn = $("#wordInfoGenerateBtn");
   const refreshBtn = $("#wordInfoRefreshBtn");
   const busy = modal.dataset.busy === "1";
-  const ready = wordInfoAiReady();
+  const readOnly = card.type === "cloze" || !String(card.front || "").trim();
+  const ready = !readOnly && wordInfoAiReady();
   for (const button of [generateBtn, refreshBtn]) {
     button.disabled = !ready || busy;
     button.title = ready ? "" : t("examples.aiRequired");
   }
-  $("#wordInfoWord").textContent = String(card.front || "").trim();
+  $("#wordInfoWord").textContent = readOnly ? "" : String(card.front || "").trim();
   if (busy) {
     content.textContent = t("study.info.generating");
     content.classList.remove("word-info-empty", "word-info-error");
@@ -1127,7 +1128,7 @@ function renderWordInfoModal() {
       content.innerHTML = formatWordInfoHTML(info);
       content.classList.remove("word-info-empty", "word-info-error");
       generateBtn.hidden = true;
-      refreshBtn.hidden = false;
+      refreshBtn.hidden = readOnly;
     } else {
       content.textContent = t(ready ? "study.info.empty" : "examples.aiRequired");
       content.classList.add("word-info-empty");
@@ -1139,12 +1140,12 @@ function renderWordInfoModal() {
 }
 
 function openWordInfo(card) {
-  if (!card) return;
+  if (!card || ((card.type === "cloze" || !String(card.front || "").trim()) && !String(card.info || "").trim())) return;
   wordInfoCardId = card.id;
   const modal = $("#wordInfoModal");
   delete modal.dataset.busy;
   if (window.applyI18N) window.applyI18N(modal);
-  openDialog(modal, $("#wordInfoRefreshBtn").hidden ? $("#wordInfoGenerateBtn") : $("#wordInfoRefreshBtn"));
+  openDialog(modal, card.type === "cloze" ? null : (String(card.info || "").trim() ? $("#wordInfoRefreshBtn") : $("#wordInfoGenerateBtn")));
   renderWordInfoModal();
 }
 
@@ -1157,7 +1158,7 @@ async function requestWordInfo() {
   const card = wordInfoModalCard();
   const modal = $("#wordInfoModal");
   if (!card || !modal || modal.hidden) return;
-  if (!String(card.front || "").trim()) return;
+  if (card.type === "cloze" || !String(card.front || "").trim()) return;
   if (editorWordChanged(card)) { toast(t("study.info.needSave")); return; }
   if (modal.dataset.busy === "1") return;
   if (!wordInfoAiReady()) {
@@ -1235,10 +1236,12 @@ function updateEditorInfoBtn() {
   const btn = $("#editorInfoBtn");
   if (!btn) return;
   const card = editingCardId ? getCardById(editingCardId) : null;
+  btn.hidden = $("#edType")?.value === "cloze" && (card?.type !== "cloze" || !String(card.info || "").trim());
   btn.classList.toggle("no-info", !card || editorWordChanged(card) || !String(card.info || "").trim());
 }
 
 $("#editorInfoBtn").onclick = () => {
+  if ($("#editorInfoBtn").hidden) return;
   const card = editingCardId ? getCardById(editingCardId) : null;
   if (!card || editorWordChanged(card)) { toast(t("study.info.needSave")); return; }
   openWordInfo(card);

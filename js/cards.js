@@ -139,6 +139,7 @@ function toggleClozeFields() {
   $("#edFrontRow").hidden = isCloze;
   $("#edBackRow").hidden = isCloze;
   $("#edClozeRow").hidden = !isCloze;
+  updateEditorInfoBtn();
 }
 
 function applyEditorFields(card, fields) {
@@ -211,6 +212,7 @@ async function saveCardFromEditor(stayOpen) {
     $("#edHint").value = "";
     syncEditorTextareaHeights();
     editingCardId = null;
+    updateEditorInfoBtn();
     $("#editorTitle").textContent = t("modal.newCard");
     setTimeout(() => ($("#edType").value === "cloze" ? $("#edCloze") : $("#edFront")).focus(), 30);
     toast(t("toast.cardAdded"));
