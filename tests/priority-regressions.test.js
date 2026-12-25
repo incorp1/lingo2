@@ -273,6 +273,7 @@ test('13 одиночный обработчик и доступная кноп�
 
 const validItems = ['correct', 'partial', 'incorrect'].map(verdict => ({ verdict, feedback: 'текст', model: 'ответ', grammar: { verdict: 'partial', note: 'article' } }));
 for (const [label, response, expectedScore] of [
+  ['сетевой отказ', null, null],
   ['пустой объект', {}, null],
   ['не хватает ответа', { items: validItems.slice(0, 2) }, null],
   ['лишний ответ', { items: [...validItems, validItems[0]] }, null],
@@ -285,22 +286,28 @@ for (const [label, response, expectedScore] of [
     const answers = ['one', 'two', 'three'];
     const shown = [];
     let requests = 0;
-    ctx.window.LCAi.chatJson = async () => { requests++; return structuredClone(response); };
+    ctx.window.LCAi.chatJson = async () => { requests++; if (!response) throw new Error('network'); return structuredClone(response); };
     Object.assign(ctx, {
       practiceState: { payload: { text: 'Story', questions: answers.map(q => ({ q })) } },
       $$: () => answers.map(value => ({ value })), practiceContextId: () => 'practice:c',
       bumpPracticeRevision: () => 1, persistPracticeDraft: noop, practiceCheckSnapshotIsCurrent: yes,
       learningLangNameOf: ctx.learningLangName, escape: text => text, showPracticeFeedback: result => shown.push(result),
     });
-    load(ctx, 'js/ai-practice.js', 'normalizePracticeGrammar', 'normalizePracticeResult', 'practiceCheck');
+    load(ctx, 'js/ai-practice.js', 'normalizePracticeGrammar', 'normalizePracticeResult', 'clearPracticeCheckStatus', 'practiceCheck');
     await ctx.practiceCheck();
     assert.equal(requests, 1);
     assert.deepEqual(Array.from(ctx.practiceState.answers), answers);
     if (expectedScore === null) {
       assert.equal(shown.length, 0, 'Нельзя показывать оценку за неполный ответ модели');
-      assert.match(ctx.$('#practiceFeedback').innerHTML, /practice\.checkFail/);
+      const status = ctx.$('#practiceCheckStatus');
+      assert.equal(status.textContent,'practice.checkFail');
+      assert.equal(status.hidden,false);
+      ctx.clearPracticeCheckStatus();
+      assert.equal(status.hidden,true);
+      assert.equal(status.textContent,'');
     } else {
       assert.equal(shown.length, 1);
+      assert.equal(ctx.$('#practiceCheckStatus').hidden,true);
       assert.equal(shown[0].score, expectedScore);
       assert.equal(shown[0].total, 3);
       assert.equal(shown[0].items[0].grammar.note, 'article');

@@ -815,7 +815,14 @@ function applyI18NSafe(root) {
   if (window.applyI18N) window.applyI18N(root || document);
 }
 
+function clearPracticeCheckStatus() {
+  const status = $("#practiceCheckStatus");
+  status.hidden = true;
+  status.textContent = "";
+}
+
 function practiceShowStep(step) {
+  clearPracticeCheckStatus();
   if (practiceState.step !== step && typeof stopSpeech === 'function') stopSpeech();
   if (practiceState.step !== step) cancelPracticeCheck("practice navigation");
   practiceState.step = step;
@@ -999,6 +1006,7 @@ function renderPracticeStory() {
   qWrap.hidden = false;
   qWrap.querySelectorAll(".practice-answer").forEach(ta => {
     ta.addEventListener("input", e => {
+      clearPracticeCheckStatus();
       cancelPracticeCheck("answers changed");
       practiceState.answers[+e.target.dataset.qi] = e.target.value;
       practiceState.feedback = null;
@@ -1037,9 +1045,9 @@ async function practiceCheck() {
   const job = await startAiJob("practice-check", contextId);
   if (!job) return;
   const btn = $("#practiceCheckBtn");
-  const fb = $("#practiceFeedback");
+  clearPracticeCheckStatus();
   btn.classList.add("loading"); btn.textContent = t("practice.checking");
-  fb.hidden = false; fb.innerHTML = `<div class="ai-status">${escape(t("practice.checking"))}</div>`;
+
 
   /* Feedback is bilingual: first the language the session was generated in
      (not the current switcher value), then the interface language, so the
@@ -1075,9 +1083,10 @@ The items array must match the question order and length.`;
     showPracticeFeedback(result);
   } catch (error) {
     if (!isAbortError(error) && isCurrentAiJob(job) && practiceCheckSnapshotIsCurrent(checkSnapshot)) {
-      fb.hidden = false;
-      fb.innerHTML = `<div class="ai-status error">${escape(t("practice.checkFail"))} — ${escape(shortErr(error))}</div>`;
-      toast(`${t("practice.checkFail")} — ${shortErr(error)}`, { error: true });
+      const status = $("#practiceCheckStatus");
+      status.textContent = t("practice.checkFail");
+      status.hidden = false;
+      status.scrollIntoView?.({ block: "nearest" });
     }
   } finally {
     const owner = ownsAiJob(job);
