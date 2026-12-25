@@ -834,6 +834,9 @@ function practiceShowStep(step) {
   $("#practiceCheckBtn").hidden = step !== "run";
   $("#practiceAgainBtn").hidden = step === "setup";
   $("#practiceBackBtn").hidden  = step === "setup";
+  // На телефоне прокручивается тело, на широком экране — панель.
+  $(".practice-body").scrollTop = 0;
+  $(".practice-panel").scrollTop = 0;
   persistPracticeDraft();
 }
 
@@ -1004,7 +1007,6 @@ function renderPracticeStory() {
     $("#practiceCheckBtn").hidden = true;
     $("#practiceAgainBtn").hidden = false;
     $("#practiceBackBtn").hidden = false;
-    $("#practiceRun").scrollTop = 0;
     return;
   }
   qWrap.innerHTML =
@@ -1028,7 +1030,6 @@ function renderPracticeStory() {
   $("#practiceCheckBtn").hidden = false;
   $("#practiceAgainBtn").hidden = false;
   $("#practiceBackBtn").hidden = false;
-  $("#practiceRun").scrollTop = 0;
 }
 
 async function practiceCheck() {
@@ -1275,7 +1276,6 @@ function renderPracticeFeedback(data) {
   const scoreRing = fb.querySelector(".practice-score-ring");
   if (scoreRing) scoreRing.style.setProperty("--pct", String(pct));
   fb.hidden = false;
-  $("#practiceResult").scrollTop = 0;
 }
 
 function practiceBack() {
