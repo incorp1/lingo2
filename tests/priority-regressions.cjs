@@ -1,0 +1,203 @@
+// До закрытия 01–05: node --test tests/priority-regressions.cjs
+// Проверяем требуемое поведение, не ожидаем ошибки как успешный результат.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+const noop = () => {};
+const yes = () => true;
+
+// Классические скрипты также привязывают кнопки при загрузке. Берём только
+// нужные функции верхнего уровня, не запуская оболочку и сервисы приложения.
+function load(context, file, ...names) {
+  const source = read(file);
+  const code = names.map(name => {
+    const match = source.match(new RegExp(`^(?:async )?function ${name}\\([^\\n]*\\{[\\s\\S]*?^\\}`, 'm'));
+    assert.ok(match, `Стенд: не найдена функция ${name} в ${file}`);
+    return match[0];
+  }).join('\n');
+  vm.runInContext(code, context, { filename: file });
+}
+
+function study(algorithm = 'sm2') {
+  const card = { id: 'c', deckId: 'a', state: 'review', interval: 3, step: 0,
+    ease: 250, lapses: 7, reps: 20, due: 0, lastReview: Date.now() - 86400000 };
+  const decks = ['a', 'b'].map(id => ({ id, learningLanguage: 'en' }));
+  const settings = { algorithm, leechThreshold: 8, learnSteps: [1, 10], relearnSteps: [10],
+    lapseNewInterval: 0, lapseEasePenalty: 20, easyEaseBoost: 15, easyInterval: 4,
+    intervalModifier: 100, easyBonus: 130, hardFactor: 120, startingEase: 250,
+    graduatingInterval: 1, studyQueue: { new: true, learning: true, review: true } };
+  const state = { cards: [card], decks, activeDeckId: 'a', activeLearningLanguage: 'en',
+    settings, history: {}, streak: { current: 0 }, studyCycles: {}, sessionReviewedIds: [] };
+  const context = vm.createContext({
+    state, window: {}, structuredClone, console, DAY_MS: 86400000, session: null,
+    SCHEDULING_STATES: new Set(['new', 'learning', 'review']),
+    cardById: new Map(), deckById: new Map(), cardsByDeck: new Map(),
+    getCardById: id => state.cards.find(c => c.id === id),
+    getDeckById: id => decks.find(d => d.id === id),
+    activeCards: deck => state.cards.filter(c => !deck || c.deckId === deck),
+    activeLearningLanguageCode: () => 'en', cardLearningLanguage: () => 'en',
+    todayKey: () => '2026-12-25', $: () => null, toast: noop, t: key => key,
+    markMetaDirty: noop, markCardDirty: noop, updateCardDifficulty: noop,
+    recordReviewEvent: () => ({ id: 'review-1' }),
+  });
+  load(context, 'js/state.js', 'rebuildEntityIndexes', 'moveCardsToDeck', 'suspendCard', 'unsuspendCard');
+  context.rebuildEntityIndexes();
+  for (const file of ['fsrs.js', 'js/scheduler.js']) vm.runInContext(read(file), context, { filename: file });
+  return { context, card };
+}
+
+for (const algorithm of ['sm2', 'fsrs']) {
+  test(`01 ${algorithm}: новый срыв ставит на паузу, правильный ответ после возврата — нет`, () => {
+    const { context, card } = study(algorithm);
+    context.scheduleAnswer(card, 0);
+    assert.equal(card.lapses, 8);
+    assert.equal(card.state, 'suspended');
+    assert.equal(context.unsuspendCard(card), true);
+    card.due = Date.now() - 1;
+    context.scheduleAnswer(card, 3);
+    assert.equal(card.lapses, 8);
+    assert.notEqual(card.state, 'suspended', 'Повторная пауза без новой ошибки');
+  });
+}
+
+test('01 нулевой порог отключает автопаузу', () => {
+  const { context, card } = study();
+  context.state.settings.leechThreshold = 0;
+  context.scheduleAnswer(card, 0);
+  assert.equal(card.lapses, 8);
+  assert.notEqual(card.state, 'suspended');
+});
+
+for (const deckId of ['a', null]) {
+  test(`02 очередь после переноса: ${deckId ? 'исключить из A' : 'оставить во всех колодах'}`, () => {
+    const { context, card } = study();
+    const session = context.session = { deckId, queue: [card], queueHead: 0, queuedIds: new Set([card.id]) };
+    context.state.activeDeckId = deckId;
+    assert.equal(context.moveCardsToDeck([card.id], 'b'), 1);
+    context.pruneStudyQueue(Date.now());
+    assert.equal(context.studyQueueLength(), deckId ? 0 : 1);
+    assert.equal(session.queuedIds.has(card.id), !deckId);
+  });
+}
+
+test('02 нажатие по перенесённой текущей карточке не должно записать оценку', async () => {
+  const { context, card } = study();
+  const calls = [];
+  Object.assign(context, {
+    session: { deckId: 'a', currentId: card.id, revealed: true }, gradeSaving: false,
+    advanceStudyCardVariant: grade => { calls.push('variant'); return { complete: true, grade }; },
+    scheduleAnswer: () => calls.push('schedule'), saveAndFlush: async () => {},
+    updateStreak: noop, next: noop, renderStudy: noop, startSession: noop,
+    $: () => ({}), reportSaveError: error => { throw error; },
+  });
+  context.window.LCStorage = {};
+  load(context, 'js/study.js', 'grade');
+  assert.equal(context.moveCardsToDeck([card.id], 'b'), 1);
+  await context.grade(2);
+  assert.deepEqual(calls, []);
+});
+
+function aiRuntime() {
+  const fields = new Map();
+  const $ = key => {
+    if (!fields.has(key)) fields.set(key, { value: '', hidden: false, dataset: {},
+      classList: { add: noop, remove: noop }, setAttribute: noop, removeAttribute: noop });
+    return fields.get(key);
+  };
+  return vm.createContext({
+    $, console, window: { LCAi: {} }, state: { settings: { aiMode: 'ai', aiKey: 'fixture', language: 'ru' } },
+    AI_TIMEOUT_MS: 1000, prepareAiJob: yes, startAiJob: () => ({ controller: new AbortController() }),
+    isCurrentAiJob: yes, ownsAiJob: yes, finishAiJob: noop, activeLearningLanguageCode: () => 'en',
+    learningLangName: () => 'English', aiTargetLangName: () => 'Russian', currentLanguageGeneration: () => 1,
+    t: key => key, toast: noop, shortErr: e => e.message, isAbortError: () => false,
+    resizeEditorTextarea: noop, flash: noop, editingCardId: 'c', editorGeneratedExample: null,
+  });
+}
+
+const generated = { '#edBack': 'дом', '#edExample': 'A house.\nДом.', '#edHint': '/haʊs/' };
+for (const field of Object.keys(generated)) {
+  test(`03 поздний ответ сохраняет ручное изменение ${field} и заполняет остальные поля`, async () => {
+    const ctx = aiRuntime();
+    load(ctx, 'js/ai-practice.js', 'generateCard');
+    ctx.$('#edFront').value = 'house';
+    ctx.$('#edDeck').value = 'a';
+    ctx.$(field).value = 'старое';
+    const edited = field === '#edHint' ? '' : 'введено вручную';
+    let sent = false;
+    ctx.window.LCAi.generate = async () => {
+      sent = true;
+      await Promise.resolve();
+      ctx.$(field).value = edited;
+      return { back: 'дом', example: 'A house.', exampleTranslation: 'Дом.', ipa: '/haʊs/' };
+    };
+    await ctx.generateCard();
+    assert.equal(sent, true);
+    for (const [key, value] of Object.entries(generated)) {
+      assert.equal(ctx.$(key).value, key === field ? edited : value, key);
+    }
+    if (field === '#edExample') assert.notEqual(ctx.editorGeneratedExample?.displayValue, generated[field]);
+  });
+}
+
+for (const [mode, key, expected] of [['off', true, 0], ['dictionary', true, 0], ['ai', false, 0], ['ai', true, 1]]) {
+  test(`04 справка: ${mode}, ${key ? 'ключ сохранён' : 'ключ пуст'}`, async () => {
+    const ctx = aiRuntime();
+    const card = { id: 'c', front: 'house', info: 'прежнее' };
+    ctx.state.settings.aiMode = mode;
+    if (!key) ctx.state.settings.aiKey = '';
+    let requests = 0;
+    ctx.window.LCAi.generateWordInfo = async () => { requests++; return 'обновлено'; };
+    Object.assign(ctx, {
+      wordInfoCardId: card.id, wordInfoModalCard: () => card, getCardById: () => card,
+      captureStudyAiContext: () => ({ snapshots: [card], matches: yes, current: yes, aiLanguageOptions: { learningLanguage: 'en' } }),
+      renderWordInfoModal: noop, markCardDirty: noop, updateEditorInfoBtn: noop,
+      mutateAndFlush: async callback => { callback(); return true; },
+    });
+    load(ctx, 'js/study.js', 'requestWordInfo');
+    await ctx.requestWordInfo();
+    assert.equal(requests, expected);
+    assert.equal(card.info, expected ? 'обновлено' : 'прежнее');
+    assert.notEqual(ctx.$('#wordInfoModal').dataset.busy, '1');
+  });
+}
+
+const validItems = ['correct', 'partial', 'incorrect'].map(verdict => ({ verdict, feedback: 'текст', model: 'ответ' }));
+for (const [label, response, expectedScore] of [
+  ['пустой объект', {}, null],
+  ['не хватает ответа', { items: validItems.slice(0, 2) }, null],
+  ['лишний ответ', { items: [...validItems, validItems[0]] }, null],
+  ['неизвестная оценка', { items: [{ verdict: 'unknown' }, ...validItems.slice(1)] }, null],
+  ['противоречивый балл', { items: validItems, score: 3 }, 1],
+  ['корректный ответ', { items: validItems, score: 1 }, 1],
+]) {
+  test(`05 проверка ответов: ${label}`, async () => {
+    const ctx = aiRuntime();
+    const answers = ['one', 'two', 'three'];
+    const shown = [];
+    let requests = 0;
+    ctx.window.LCAi.chatJson = async () => { requests++; return structuredClone(response); };
+    Object.assign(ctx, {
+      practiceState: { payload: { text: 'Story', questions: answers.map(q => ({ q })) } },
+      $$: () => answers.map(value => ({ value })), practiceContextId: () => 'practice:c',
+      bumpPracticeRevision: () => 1, persistPracticeDraft: noop, practiceCheckSnapshotIsCurrent: yes,
+      learningLangNameOf: ctx.learningLangName, escape: text => text, showPracticeFeedback: result => shown.push(result),
+    });
+    load(ctx, 'js/ai-practice.js', 'normalizePracticeGrammar', 'normalizePracticeResult', 'practiceCheck');
+    await ctx.practiceCheck();
+    assert.equal(requests, 1);
+    assert.deepEqual(Array.from(ctx.practiceState.answers), answers);
+    if (expectedScore === null) {
+      assert.equal(shown.length, 0, 'Нельзя показывать оценку за неполный ответ модели');
+      assert.match(ctx.$('#practiceFeedback').innerHTML, /practice\.checkFail/);
+    } else {
+      assert.equal(shown.length, 1);
+      assert.equal(shown[0].score, expectedScore);
+      assert.equal(shown[0].total, 3);
+      assert.deepEqual(Array.from(shown[0].items, item => item.verdict), validItems.map(item => item.verdict));
+    }
+  });
+}
