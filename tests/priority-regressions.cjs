@@ -135,6 +135,19 @@ function aiRuntime() {
   });
 }
 
+test('03 очистка после набора в изначально пустом поле сохраняется', async () => {
+  const ctx = aiRuntime();
+  load(ctx, 'js/ai-practice.js', 'generateCard');
+  ctx.$('#edFront').value = 'house';
+  ctx.window.LCAi.generate = async () => {
+    ctx.$('#edExample').dataset.editRevision = '2';
+    return {example:'House.', exampleTranslation:'Дом.'};
+  };
+  await ctx.generateCard();
+  assert.equal(ctx.$('#edExample').value, '');
+  assert.equal(ctx.editorGeneratedExample, null);
+});
+
 const generated = { '#edBack': 'дом', '#edExample': 'A house.\nДом.', '#edHint': '/haʊs/' };
 for (const field of Object.keys(generated)) {
   test(`03 поздний ответ сохраняет ручное изменение ${field} и заполняет остальные поля`, async () => {

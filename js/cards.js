@@ -62,7 +62,11 @@ function bindEditorTextareaAutosize() {
     const textarea = $(`#${id}`);
     if (!textarea || textarea.dataset.autosizeBound) return;
     textarea.dataset.autosizeBound = "true";
-    textarea.addEventListener("input", () => resizeEditorTextarea(textarea));
+    textarea.addEventListener("input", () => {
+      textarea.dataset.editRevision = String((Number(textarea.dataset.editRevision) || 0) + 1);
+      if (id === "edExample") editorGeneratedExample = null;
+      resizeEditorTextarea(textarea);
+    });
   });
 }
 

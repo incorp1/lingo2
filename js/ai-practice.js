@@ -237,6 +237,10 @@ async function generateCard() {
   }
   const deckIdAtStart = $("#edDeck").value;
   const wordAtStart = word;
+  const initial = new Map(["#edBack", "#edExample", "#edHint"].map(selector => {
+    const field = $(selector);
+    return [selector, { value: field.value, revision: field.dataset.editRevision }];
+  }));
   btn.setAttribute("aria-busy", "true");
   btn.classList.add("loading");
   statusEl.className = "ai-status";
@@ -258,24 +262,28 @@ async function generateCard() {
     });
     if (!isCurrentAiJob(job) || $("#editorModal").hidden || $("#edFront").value.trim() !== wordAtStart || $("#edDeck").value !== deckIdAtStart) return;
 
-    const setAlways = (sel, val) => {
+    const fillUnchanged = (sel, val) => {
       const el = $(sel);
-      if (el && val) {
+      const snapshot = initial.get(sel);
+      if (el && val && el.value === snapshot.value && el.dataset.editRevision === snapshot.revision) {
         el.value = val;
         resizeEditorTextarea(el);
         flash(el);
+        return true;
       }
+      return false;
     };
-    setAlways("#edBack", data.back);
+    fillUnchanged("#edBack", data.back);
     const generatedExample = {
       sentence: String(data.example || "").trim(),
       translation: String(data.exampleTranslation || "").trim(),
       targetTerm: String(data.exampleTargetTerm || "").trim(),
     };
     generatedExample.displayValue = [generatedExample.sentence, generatedExample.translation].filter(Boolean).join("\n");
-    editorGeneratedExample = generatedExample;
-    setAlways("#edExample", generatedExample.displayValue);
-    setAlways("#edHint", String(data.ipa || "").trim());
+    if (generatedExample.sentence && fillUnchanged("#edExample", generatedExample.displayValue)) {
+      editorGeneratedExample = generatedExample;
+    }
+    fillUnchanged("#edHint", String(data.ipa || "").trim());
     statusEl.className = "ai-status success";
     statusEl.textContent = t("ai.filled");
   } catch (e) {

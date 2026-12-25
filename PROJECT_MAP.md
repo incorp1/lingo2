@@ -172,6 +172,8 @@ storage.js → fsrs.js → ai.js → seed.js
 
 ## 4. Данные и важные контракты
 
+`generateCard` сравнивает `dataset.editRevision` с началом запроса. Ручное редактирование примера очищает `editorGeneratedExample`.
+
 `studyCardInScope` проверяет актуальную колоду и язык очереди; после переноса очередь обновляется только после записи.
 
 
