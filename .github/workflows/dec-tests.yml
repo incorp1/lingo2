@@ -1,0 +1,43 @@
+name: Lingo Cards — проверки dec
+
+on:
+  push:
+    branches: [dec]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ['Основной набор', '01', '02', '03', '04', '05']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Штатные тесты
+        if: matrix.suite == 'Основной набор'
+        run: npm test
+      - name: Приоритетные сценарии
+        if: matrix.suite != 'Основной набор'
+        env:
+          GROUP: ${{ matrix.suite }}
+        shell: bash
+        run: |
+          file=tests/priority-regressions.cjs
+          if [[ ! -f "$file" ]]; then file=tests/priority-regressions.test.js; fi
+          node --test --test-reporter=tap --test-name-pattern="^${GROUP} " "$file" | tee "$RUNNER_TEMP/priority.tap"
+          grep -Eq "^ok [0-9]+ - ${GROUP} " "$RUNNER_TEMP/priority.tap" || {
+            echo "::error::Нет успешных сценариев группы ${GROUP}"
+            exit 1
+          }
