@@ -883,8 +883,22 @@ async function practiceGenerate() {
   const contextId = practiceContextId();
   const job = await startAiJob("practice-generate", contextId);
   if (!job) return;
+  if (!isCurrentAiJob(job) || $("#practiceModal").hidden || practiceContextId() !== contextId) {
+    finishAiJob(job);
+    return;
+  }
   const btn = $("#practiceStartBtn");
   const st = $("#practiceSetupStatus");
+  function clearWaiting() {
+    if (!ownsAiJob(job)) return;
+    btn.classList.remove("loading");
+    btn.textContent = t("practice.start");
+    if (st.className === "ai-status") {
+      st.hidden = true;
+      st.textContent = "";
+    }
+  }
+  job.controller.signal.addEventListener("abort", clearWaiting, { once: true });
   btn.classList.add("loading");
   btn.textContent = t("practice.generating");
   st.hidden = false; st.className = "ai-status"; st.textContent = t("practice.generating");
@@ -940,12 +954,9 @@ Return JSON with this exact shape:
       toast(`${t("practice.failed")} — ${shortErr(error)}`, { error: true });
     }
   } finally {
-    const owner = ownsAiJob(job);
+    job.controller.signal.removeEventListener("abort", clearWaiting);
+    if (!job.controller.signal.aborted) clearWaiting();
     finishAiJob(job);
-    if (owner) {
-      btn.classList.remove("loading");
-      btn.textContent = t("practice.start");
-    }
   }
 }
 

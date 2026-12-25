@@ -67,3 +67,58 @@ test('План-15 12: отклонить повреждённые ответы �
   assert.equal(ctx.generatedPracticePayload({...valid,text:'text'}).text,'text');
   assert.equal(ctx.normalizePracticePayload(old).text,'old');
 });
+
+test('План-15 14: отмена очищает только собственное ожидание', async () => {
+  const ui = require('node:fs').readFileSync('js/ui.js','utf8');
+  for (const order of ['before','during','after','language']) {
+    const ctx = practiceFixture();
+    const history = [], loading = new Set();
+    let serial = 0;
+    Object.assign(ctx, {AbortController, DOMException, uid:()=>++serial,
+      cancelPracticeCheck(){}, clearPracticeCheckStatus(){}, persistPracticeDraft(){},
+      closeDialog:n=>{n.hidden=true;}, openDialog:n=>{n.hidden=false;},
+      restorePracticeDraft:()=>false, updatePracticeCounts(){}, renderPracticeHistory(){},
+      applyI18NSafe(){}, renderPracticeRun(){}, addPracticeHistory:x=>history.push(x)});
+    vm.runInContext('let activeAiJob = null;'+ui.slice(ui.indexOf('async function startAiJob('),ui.indexOf('async function runAbortableWorkerPool('))+
+      source.slice(source.indexOf('function openPractice()'),source.indexOf('function syncPracticeFormFromState('))+
+      source.slice(source.indexOf('function practiceShowStep('),source.indexOf('async function practiceGenerate(')),ctx);
+    const btn = ctx.$('#practiceStartBtn'), st = ctx.$('#practiceSetupStatus');
+    btn.classList = {add:x=>loading.add(x),remove:x=>loading.delete(x)};
+    function check(busy) {
+      assert.equal(st.hidden,!busy);
+      assert.equal(st.textContent,busy?'practice.generating':'');
+      assert.equal(loading.has('loading'),busy);
+      assert.equal(btn.textContent,busy?'practice.generating':'practice.start');
+      assert.ok(!btn.disabled && !btn.hidden);
+    }
+    async function begin(story) {
+      let finish;
+      ctx.window.LCAi.chatJson=()=>new Promise(resolve=>{finish=()=>resolve({story,questions:['a','b','c']});});
+      const done=ctx.practiceGenerate();
+      await new Promise(resolve=>setImmediate(resolve));
+      check(true);
+      return async()=>{finish(); await done;};
+    }
+    ctx.openPractice();
+    const a=await begin('A');
+    ctx.cancelAiJobsForContext('editor:other');
+    check(true);
+    if(order==='language') ctx.cancelLanguageAiJobs();
+    else ctx.closePractice();
+    if(order==='before') await a();
+    ctx.openPractice();
+    check(false);
+    const b=await begin('B');
+    if(order==='during'){await a(); check(true);}
+    await b();
+    check(false);
+    if(order==='after'||order==='language') await a();
+    check(false);
+    assert.deepEqual(history.map(x=>x.payload.text),['B']);
+    ctx.window.LCAi.chatJson=async()=>{throw new Error('offline');};
+    await ctx.practiceGenerate();
+    assert.equal(st.hidden,false);
+    assert.match(st.textContent,/offline/);
+    assert.equal(loading.size,0);
+  }
+});
