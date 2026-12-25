@@ -663,14 +663,14 @@
 }
 .btn:active { transform: translateY(1px); }
 .btn.primary {
-  background: var(--accent); color: #fff; border-color: var(--accent);
+  background: var(--primary-fill); color: var(--primary-ink); border-color: var(--primary-fill);
   box-shadow: 0 6px 16px var(--accent-soft);
 }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .btn.primary { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 22%, transparent); }
 }
 @media (hover: hover) {
-.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
 }
 .btn.ghost { background: transparent; border-color: var(--border); color: var(--ink-muted); }
 @media (hover: hover) {

@@ -14,6 +14,9 @@
   --border: #E6E4D9;
   --border-strong: #D6D3C4;
   --accent: #C96442;
+  --primary-fill: #AF4C2D;
+  --primary-hover: #963F24;
+  --primary-ink: #FFFFFF;
   --accent-hover: #B5573A;
   --accent-soft: #F4E5DD;
   --good: #2F7D5B;
@@ -69,6 +72,9 @@
   --border: #3A3833;
   --border-strong: #494640;
   --accent: #E48160;
+  --primary-fill: #E48160;
+  --primary-hover: #F0916F;
+  --primary-ink: #211A17;
   --accent-hover: #F0916F;
   --accent-soft: #4A2F23;
   --good-soft: #2B4536;
