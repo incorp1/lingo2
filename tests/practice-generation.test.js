@@ -15,6 +15,7 @@ function practiceFixture() {
     window:{LCAi:{}}, code:'nb'});
   vm.runInContext(source.slice(source.indexOf('const PRACTICE_LEVELS'),source.indexOf('function bumpPracticeRevision('))+
     source.slice(source.indexOf('async function practiceGenerate('),source.indexOf('function renderPracticeRun(')),ctx);
+  vm.runInContext(source.slice(source.indexOf('function clonePracticePayload('),source.indexOf('function sampleRandom(')),ctx);
   return ctx;
 }
 
@@ -36,4 +37,33 @@ test('План-15 07: язык B1 и остальных уровней не за
       assert.notEqual(ctx.$('#practiceSetupStatus').className,'ai-status error');
     }
   }
+});
+
+test('План-15 12: отклонить повреждённые ответы до смены черновика', async () => {
+  const ctx = practiceFixture();
+  const history = [];
+  ctx.addPracticeHistory = entry => history.push(entry);
+  ctx.renderPracticeRun = () => {ctx.rendered = true;};
+  const old = {text:'old'};
+  Object.assign(ctx.practiceState,{payload:old,id:'old'});
+  const valid = {story:' OK ',questions:['A',{q:'B',hint:{}},{question:'C'}],title:[]};
+  for (const bad of [{},[],42,' ',null]) {
+    for (const data of [{...valid,story:bad},{...valid,questions:[{q:bad},'B','C']},{...valid,questions:['A','B']}]) {
+      ctx.window.LCAi.chatJson=async()=>data;
+      await ctx.practiceGenerate();
+      assert.equal(ctx.practiceState.id,'old');
+      assert.equal(ctx.practiceState.payload,old);
+      assert.equal(history.length,0);
+      assert.equal(ctx.$('#practiceSetupStatus').className,'ai-status error');
+      assert.equal(ctx.$('#practiceStartBtn').textContent,'practice.start');
+    }
+  }
+  ctx.window.LCAi.chatJson=async()=>valid;
+  await ctx.practiceGenerate();
+  assert.equal(history.length,1);
+  assert.ok(ctx.rendered);
+  assert.equal(ctx.practiceState.payload.text,'OK');
+  assert.equal(ctx.practiceState.payload.questions[1].hint,'');
+  assert.equal(ctx.generatedPracticePayload({...valid,text:'text'}).text,'text');
+  assert.equal(ctx.normalizePracticePayload(old).text,'old');
 });

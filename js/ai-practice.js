@@ -446,6 +446,19 @@ function clonePracticePayload(payload) {
   };
 }
 
+function generatedPracticePayload(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  const clean = value => typeof value === "string" ? value.trim() : "";
+  const text = clean(data.text) || clean(data.story);
+  if (!text || !Array.isArray(data.questions)) return null;
+  const questions = data.questions.slice(0, 3).map(item => ({
+    q: clean(item) || clean(item?.q) || clean(item?.question),
+    hint: clean(item?.hint),
+  }));
+  if (questions.length !== 3 || questions.some(item => !item.q)) return null;
+  return { title: clean(data.title), text, questions, glossary: sanitizeGlossary(data.glossary) };
+}
+
 function normalizePracticePayload(payload) {
   return clonePracticePayload(payload);
 }
@@ -860,8 +873,7 @@ async function practiceGenerate() {
   // The code alone cannot detect en→nb→en: capture the generation token too.
   const learnGeneration = currentLanguageGeneration();
   const learnedName = learningLangName();
-  const contextId = `practice:draft:${uid()}`;
-  practiceState.id = contextId.slice("practice:".length);
+  const contextId = practiceContextId();
   const job = await startAiJob("practice-generate", contextId);
   if (!job) return;
   const btn = $("#practiceStartBtn");
@@ -896,9 +908,9 @@ Return JSON with this exact shape:
     // The token also rejects en→nb→en, where the code alone looks unchanged.
     if (activeLearningLanguageCode() !== learnCode) return;
     if (!isLanguageGenerationCurrent(learnGeneration)) return;
-    const payload = normalizePracticePayload(data);
-    if (!payload?.text || payload.questions.length < 3) throw new Error("Invalid response");
-    payload.questions = payload.questions.slice(0, 3);
+    const payload = generatedPracticePayload(data);
+    if (!payload) throw new Error("Invalid response");
+    practiceState.id = `draft:${uid()}`;
     practiceState.period = period;
     practiceState.deckId = deckId;
     practiceState.learningLanguage = learnCode;
