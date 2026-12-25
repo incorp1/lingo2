@@ -157,6 +157,9 @@ function openDialog(modal, preferredFocus) {
 
 function closeDialog(modal) {
   if (!modal || modal.hidden) return;
+  if (modal.id === "editorModal" && activeAiJob?.kind === "card-generation") {
+    cancelAiJobsForContext(activeAiJob.contextId);
+  }
   modal.hidden = true;
   const index = dialogStack.indexOf(modal);
   if (index !== -1) dialogStack.splice(index, 1);

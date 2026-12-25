@@ -163,6 +163,22 @@ test('11 только IPA не выдаётся за полное заполне
   assert.doesNotMatch(ctx.$('#aiStatus').textContent,/fixture-secret/);
 });
 
+test('12 устаревший запрос очищает только своё ожидание', async () => {
+  for (const owner of [true,false]) {
+    const ctx=aiRuntime();
+    load(ctx,'js/ai-practice.js','generateCard');
+    ctx.$('#edFront').value='house';
+    ctx.ownsAiJob=()=>owner;
+    ctx.window.LCAi.generate=async()=>{
+      ctx.$('#edDeck').value='other';
+      if (!owner) ctx.$('#aiStatus').textContent='новый результат';
+      return {back:'дом'};
+    };
+    await ctx.generateCard();
+    assert.equal(ctx.$('#aiStatus').textContent,owner ? '' : 'новый результат');
+  }
+});
+
 const generated = { '#edBack': 'дом', '#edExample': 'A house.\nДом.', '#edHint': '/haʊs/' };
 for (const field of Object.keys(generated)) {
   test(`03 поздний ответ сохраняет ручное изменение ${field} и заполняет остальные поля`, async () => {

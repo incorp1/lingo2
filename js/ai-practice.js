@@ -244,8 +244,20 @@ async function generateCard() {
   btn.setAttribute("aria-busy", "true");
   btn.classList.add("loading");
   statusEl.className = "ai-status";
-  statusEl.textContent = t("ai.generating");
+  const waiting = t("ai.generating");
+  statusEl.textContent = waiting;
   $("#aiSpin")?.classList.add("spinning");
+  const clearWaiting = () => {
+    if (!ownsAiJob(job)) return;
+    if (statusEl.textContent === waiting) statusEl.textContent = "";
+    btn.removeAttribute("aria-busy");
+    btn.classList.remove("loading");
+    $("#aiSpin")?.classList.remove("spinning");
+  };
+  const cancel = () => job.controller.abort();
+  job.controller.signal.addEventListener("abort", clearWaiting, { once: true });
+  $("#edFront").addEventListener?.("input", cancel);
+  $("#edDeck").addEventListener?.("change", cancel);
 
   try {
     const data = await window.LCAi.generate(word, {
@@ -297,13 +309,11 @@ async function generateCard() {
     statusEl.textContent = t("ai.failed") + ". " + t("ai.noChanges");
     toast(statusEl.textContent, { error: true });
   } finally {
-    const owner = ownsAiJob(job);
+    $("#edFront").removeEventListener?.("input", cancel);
+    $("#edDeck").removeEventListener?.("change", cancel);
+    job.controller.signal.removeEventListener("abort", clearWaiting);
+    clearWaiting();
     finishAiJob(job);
-    if (owner) {
-      btn.removeAttribute("aria-busy");
-      btn.classList.remove("loading");
-      $("#aiSpin")?.classList.remove("spinning");
-    }
   }
 }
 
