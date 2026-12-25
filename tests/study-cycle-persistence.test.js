@@ -86,6 +86,43 @@ test("AUD-003: возобновление сохраняет последнюю 
   assert.equal(runtime.session.currentCardVariantIndex, 1);
 });
 
+test('План-15 03: различимые варианты и совместимость сохранённого цикла', () => {
+  const runtime = loadScheduler();
+  const study = read('js/study.js');
+  vm.runInContext(study.slice(study.indexOf('function splitExampleLines('), study.indexOf('function stripCloze(')), runtime);
+  runtime.session = createSession();
+  const card = {id:'card-1', front:'hus', back:'house', type:'cloze'};
+  runtime.getCardById = () => card;
+  const count = () => runtime.buildStudyCardVariants().length;
+  assert.equal(count(), 1);
+  card.type = 'basic';
+  assert.equal(count(), 2);
+  card.example = 'hus';
+  assert.equal(count(), 2);
+  card.example = 'Et stort hus.';
+  assert.equal(count(), 3);
+  assert.ok(!runtime.buildStudyCardVariants().some(v => v.mode === 'sentence' && v.front === 'local'));
+  card.example += '\nA big house.';
+  assert.equal(count(), 4);
+  runtime.state.settings.studyCardModes = ['sentence'];
+  runtime.state.settings.studyCardFronts = ['local'];
+  card.example = '';
+  assert.equal(count(), 1);
+  assert.equal(runtime.buildStudyCardVariants()[0].front, 'local');
+  card.type = 'cloze';
+  const old = {variants:createSession().currentCardVariants, index:2, grades:[3,1]};
+  runtime.state.studyCycles[card.id] = old;
+  runtime.restoreStudyCardVariant({id:card.id});
+  assert.deepEqual(Array.from(runtime.session.currentCardGrades), [3,1]);
+  assert.equal(runtime.advanceStudyCardVariant(2).complete, false);
+  runtime.saveCurrentStudyCycle();
+  runtime.session = createSession();
+  runtime.restoreStudyCardVariant({id:card.id});
+  assert.equal(runtime.advanceStudyCardVariant(0).grade, 1);
+  assert.equal(runtime.clearStudyCycle(card.id), true);
+  assert.equal(runtime.clearStudyCycle(card.id), false);
+});
+
 test("AUD-003: цикл первого варианта сохраняется до первого ответа", () => {
   const runtime = loadScheduler();
   runtime.session = { ...createSession(), deckId: "deck-en" };

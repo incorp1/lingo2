@@ -490,7 +490,18 @@ function buildStudyCardVariants() {
   const fronts = Array.isArray(configuredFronts) && configuredFronts.length
     ? configuredFronts
     : ["english"];
-  return modes.flatMap(mode => fronts.map(front => ({ mode, front })));
+  const variants = modes.flatMap(mode => fronts.map(front => ({ mode, front })));
+  const card = getCardById(session.currentId);
+  if (!card) return variants;
+  if (card.type === "cloze") return variants.slice(0, 1);
+  if (!modes.includes("word") || !modes.includes("sentence")) return variants;
+  return variants.filter(({ mode, front }) => {
+    if (mode === "word") return true;
+    if (!card.example && !card.exampleSentence && !card.exampleTranslation) return false;
+    const reversed = front === "local";
+    const prompt = findContextSentence(card, reversed);
+    return prompt && prompt.sentence !== String(reversed ? card.back : card.front).trim();
+  });
 }
 
 function beginStudyCardVariants() {
