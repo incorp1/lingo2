@@ -140,6 +140,11 @@ function toggleClozeFields() {
   $("#edClozeRow").hidden = !isCloze;
 }
 
+function applyEditorFields(card, fields) {
+  if (String(card.front || "").trim() !== fields.front.trim()) card.info = "";
+  Object.assign(card, fields);
+}
+
 async function saveCardFromEditor(stayOpen) {
   const type = $("#edType").value;
   const deckId = $("#edDeck").value;
@@ -183,7 +188,7 @@ async function saveCardFromEditor(stayOpen) {
       const c = getCardById(editingCardId);
       if (c.deckId !== data.deckId) moveCardToDeck(c, data.deckId);
       c.updatedAt = Date.now();
-      Object.assign(c, data);
+      applyEditorFields(c, data);
       markCardDirty(c);
     } else {
       createdIds.push(createCard(data).id);

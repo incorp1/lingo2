@@ -1193,11 +1193,17 @@ function openWordInfo(card) {
   renderWordInfoModal();
 }
 
+function editorWordChanged(card) {
+  return typeof editingCardId !== "undefined" && editingCardId === card.id &&
+    $("#editorModal")?.hidden === false && $("#edFront").value.trim() !== String(card.front || "").trim();
+}
+
 async function requestWordInfo() {
   const card = wordInfoModalCard();
   const modal = $("#wordInfoModal");
   if (!card || !modal || modal.hidden) return;
   if (!String(card.front || "").trim()) return;
+  if (editorWordChanged(card)) { toast(t("study.info.needSave")); return; }
   if (modal.dataset.busy === "1") return;
   if (!wordInfoAiReady()) {
     toast(t("examples.aiRequired"), { error: true });
@@ -1208,7 +1214,7 @@ async function requestWordInfo() {
   if (!await prepareAiJob() || !context.matches(original)) return;
   const job = await startAiJob("word-info", `word-info:${card.id}`);
   if (!job) return;
-  if (!context.matches(original) || modal.hidden || wordInfoCardId !== card.id || !wordInfoAiReady()) {
+  if (!context.matches(original) || modal.hidden || wordInfoCardId !== card.id || editorWordChanged(card) || !wordInfoAiReady()) {
     finishAiJob(job);
     renderWordInfoModal();
     return;
@@ -1228,7 +1234,7 @@ async function requestWordInfo() {
       retryAttempts: 1,
     });
     if (!isCurrentAiJob(job)) return;
-    if (!context.matches(original)) return;
+    if (!context.matches(original) || editorWordChanged(card)) return;
     const ok = await mutateAndFlush(() => {
       if (!isCurrentAiJob(job) || !context.matches(original)) throw new DOMException("stale", "AbortError");
       const stored = getCardById(original.id);
@@ -1286,7 +1292,7 @@ $("#editorInfoBtn").onclick = () => {
 
 $("#editorInfoBtn").onclick = () => {
   const card = editingCardId ? getCardById(editingCardId) : null;
-  if (!card) {
+  if (!card || editorWordChanged(card)) {
     toast(t("study.info.needSave"));
     return;
   }

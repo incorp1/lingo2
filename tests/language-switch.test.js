@@ -166,7 +166,7 @@ function loadSwitchHarness({ failWrite = false, commitDrafts = true } = {}) {
     `, context);
     vm.runInContext(source.slice(source.indexOf("function captureStudyAiContext"), source.indexOf("function refreshDeckExamples")), context);
     vm.runInContext(source.slice(source.indexOf("function wordInfoAiReady"), source.indexOf("function renderWordInfoModal")), context);
-    vm.runInContext(source.slice(source.indexOf("async function requestWordInfo"), source.indexOf('$("#wordInfoGenerateBtn").onclick')), context);
+    vm.runInContext(source.slice(source.indexOf("function editorWordChanged"), source.indexOf('$("#wordInfoGenerateBtn").onclick')), context);
     vm.runInContext(`Object.assign(__api, { requestWordInfo, refreshExamplesForCards });`, context);
     context.__api.ai = context.window.LCAi = {};
   };

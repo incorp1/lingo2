@@ -177,6 +177,7 @@ for (const [mode, key, expected] of [['off', true, 0], ['dictionary', true, 0], 
   test(`04 справка: ${mode}, ${key ? 'ключ сохранён' : 'ключ пуст'}`, async () => {
     const ctx = aiRuntime();
     const card = { id: 'c', front: 'house', info: 'прежнее' };
+    ctx.$('#edFront').value = card.front;
     ctx.state.settings.aiMode = mode;
     if (!key) ctx.state.settings.aiKey = '';
     let requests = 0;
@@ -187,7 +188,7 @@ for (const [mode, key, expected] of [['off', true, 0], ['dictionary', true, 0], 
       renderWordInfoModal: noop, markCardDirty: noop, updateEditorInfoBtn: noop,
       mutateAndFlush: async callback => { callback(); return true; },
     });
-    load(ctx, 'js/study.js', 'wordInfoAiReady', 'requestWordInfo');
+    load(ctx, 'js/study.js', 'wordInfoAiReady', 'editorWordChanged', 'requestWordInfo');
     if (mode === 'ai' && key) {
       ctx.prepareAiJob = () => { ctx.state.settings.aiMode = 'off'; return true; };
       await ctx.requestWordInfo();
@@ -202,6 +203,20 @@ for (const [mode, key, expected] of [['off', true, 0], ['dictionary', true, 0], 
     assert.notEqual(ctx.$('#wordInfoModal').dataset.busy, '1');
   });
 }
+
+test('10 смена перевода сохраняет справку, смена слова сбрасывает', () => {
+  const ctx = aiRuntime();
+  load(ctx,'js/cards.js','applyEditorFields');
+  load(ctx,'js/study.js','editorWordChanged');
+  const card = {id:'c',front:'bank',info:'банк'};
+  ctx.applyEditorFields(card,{front:'bank',back:'берег'});
+  assert.equal(card.info,'банк');
+  ctx.$('#edFront').value='river';
+  assert.equal(ctx.editorWordChanged(card),true);
+  ctx.applyEditorFields(card,{front:'river'});
+  assert.equal(card.info,'');
+  assert.equal(ctx.editorWordChanged(card),false);
+});
 
 const validItems = ['correct', 'partial', 'incorrect'].map(verdict => ({ verdict, feedback: 'текст', model: 'ответ', grammar: { verdict: 'partial', note: 'article' } }));
 for (const [label, response, expectedScore] of [
