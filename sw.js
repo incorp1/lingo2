@@ -1,58 +1,58 @@
 /* Lingo Cards — Service Worker */
-const CACHE = "lingo-cards-v3.20.140";
+const CACHE = "lingo-cards-v3.20.141";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./theme-init.js?v=3.20.140",
-  "./css/base.css?v=3.20.140",
-  "./css/study.css?v=3.20.140",
-  "./css/decks.css?v=3.20.140",
-  "./css/stats-settings.css?v=3.20.140",
-  "./css/features.css?v=3.20.140",
-  "./css/polish.css?v=3.20.140",
-  "./css/mobile.css?v=3.20.140",
-  "./css/edge-menu.css?v=3.20.140",
-  "./css/settings-responsive.css?v=3.20.140",
-  "./css/settings-polish.css?v=3.20.140",
-  "./css/deck-browser-vA.css?v=3.20.140",
-  "./css/card-editor.css?v=3.20.140",
-  "./css/motion.css?v=3.20.140",
+  "./theme-init.js?v=3.20.141",
+  "./css/base.css?v=3.20.141",
+  "./css/study.css?v=3.20.141",
+  "./css/decks.css?v=3.20.141",
+  "./css/stats-settings.css?v=3.20.141",
+  "./css/features.css?v=3.20.141",
+  "./css/polish.css?v=3.20.141",
+  "./css/mobile.css?v=3.20.141",
+  "./css/edge-menu.css?v=3.20.141",
+  "./css/settings-responsive.css?v=3.20.141",
+  "./css/settings-polish.css?v=3.20.141",
+  "./css/deck-browser-vA.css?v=3.20.141",
+  "./css/card-editor.css?v=3.20.141",
+  "./css/motion.css?v=3.20.141",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
   "./select-arrow.png",
-  "./fsrs.js?v=3.20.140",
-  "./languages.js?v=3.20.140",
-  "./storage.js?v=3.20.140",
-  "./seed.js?v=3.20.140",
-  "./ai.js?v=3.20.140",
-  "./backup.js?v=3.20.140",
-  "./i18n/uk.js?v=3.20.140",
-  "./i18n/ru.js?v=3.20.140",
-  "./i18n/en.js?v=3.20.140",
-  "./i18n/runtime.js?v=3.20.140",
-  "./js/state.js?v=3.20.140",
-  "./js/scheduler.js?v=3.20.140",
-  "./js/chirp-archive.js?v=3.20.140",
-  "./js/chirp.js?v=3.20.140",
-  "./js/speech-choice.js?v=3.20.140",
-  "./js/practice-reader.js?v=3.20.140",
-  "./js/settings.js?v=3.20.140",
-  "./js/cards.js?v=3.20.140",
-  "./js/study.js?v=3.20.140",
-  "./js/stats.js?v=3.20.140",
-  "./js/ui.js?v=3.20.140",
-  "./js/decks.js?v=3.20.140",
-  "./js/import-export.js?v=3.20.140",
-  "./js/ai-practice.js?v=3.20.140",
-  "./js/selection.js?v=3.20.140",
-  "./js/choices.js?v=3.20.140",
-  "./css/choices.css?v=3.20.140",
-  "./js/edge-menu.js?v=3.20.140",
-  "./js/motion.js?v=3.20.140",
-  "./js/learning-language.js?v=3.20.140",
-  "./js/app-shell.js?v=3.20.140",
-  "./tooltips.js?v=3.20.140"
+  "./fsrs.js?v=3.20.141",
+  "./languages.js?v=3.20.141",
+  "./storage.js?v=3.20.141",
+  "./seed.js?v=3.20.141",
+  "./ai.js?v=3.20.141",
+  "./backup.js?v=3.20.141",
+  "./i18n/uk.js?v=3.20.141",
+  "./i18n/ru.js?v=3.20.141",
+  "./i18n/en.js?v=3.20.141",
+  "./i18n/runtime.js?v=3.20.141",
+  "./js/state.js?v=3.20.141",
+  "./js/scheduler.js?v=3.20.141",
+  "./js/chirp-archive.js?v=3.20.141",
+  "./js/chirp.js?v=3.20.141",
+  "./js/speech-choice.js?v=3.20.141",
+  "./js/practice-reader.js?v=3.20.141",
+  "./js/settings.js?v=3.20.141",
+  "./js/cards.js?v=3.20.141",
+  "./js/study.js?v=3.20.141",
+  "./js/stats.js?v=3.20.141",
+  "./js/ui.js?v=3.20.141",
+  "./js/decks.js?v=3.20.141",
+  "./js/import-export.js?v=3.20.141",
+  "./js/ai-practice.js?v=3.20.141",
+  "./js/selection.js?v=3.20.141",
+  "./js/choices.js?v=3.20.141",
+  "./css/choices.css?v=3.20.141",
+  "./js/edge-menu.js?v=3.20.141",
+  "./js/motion.js?v=3.20.141",
+  "./js/learning-language.js?v=3.20.141",
+  "./js/app-shell.js?v=3.20.141",
+  "./tooltips.js?v=3.20.141"
 ];
 const SHELL_URLS = new Set(APP_SHELL.map(path => new URL(path, self.registration.scope).href));
 const INDEX_URL = new URL("./index.html", self.registration.scope).href;
@@ -84,16 +84,21 @@ self.addEventListener("message", event => {
 });
 
 async function refreshCachedRequest(request, cacheKey = request) {
+  let response;
   try {
-    const response = await fetch(request, { cache: "no-store" });
-    if (response.ok && response.type === "basic") {
-      const cache = await caches.open(CACHE);
-      await cache.put(cacheKey, response.clone());
-    }
-    return response;
+    response = await fetch(request, { cache: "no-store" });
   } catch {
     return null;
   }
+  if (response.ok && response.type === "basic") {
+    try {
+      const cache = await caches.open(CACHE);
+      await cache.put(cacheKey, response.clone());
+    } catch {
+      // Ошибка записи не должна скрывать полученный ответ.
+    }
+  }
+  return response;
 }
 
 self.addEventListener("fetch", event => {
@@ -108,11 +113,13 @@ self.addEventListener("fetch", event => {
     // При cache-first запуск отдавал старый документ и лишь фоном обновлял кэш,
     // поэтому новая версия регистрировалась на следующий запуск, а применялась
     // только на третий — отсюда «нужно перезапустить несколько раз».
+    if (url.pathname !== new URL(self.registration.scope).pathname &&
+        url.pathname !== new URL(INDEX_URL).pathname) return;
     event.respondWith((async () => {
       const network = await refreshCachedRequest(request, INDEX_URL);
-      if (network) return network;
-      // Offline-запуск по-прежнему работает из кэша.
-      return (await caches.match(INDEX_URL)) || Response.error();
+      if (network && network.status < 500) return network;
+      const cached = await caches.match(INDEX_URL).catch(() => null);
+      return cached || network || Response.error();
     })());
     return;
   }

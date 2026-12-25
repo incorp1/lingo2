@@ -20,7 +20,55 @@ test("установленная PWA запускается из кеша без
   // Навигация обслуживается network-first, чтобы обновление применялось с первого
   // запуска, но при недоступной сети документ обязан отдаваться из кеша.
   assert.match(sw, /const network = await refreshCachedRequest\(request, INDEX_URL\)/);
-  assert.match(sw, /return \(await caches\.match\(INDEX_URL\)\) \|\| Response\.error\(\)/);
+  assert.match(sw, /return cached \|\| network \|\| Response\.error\(\)/);
+});
+
+test('16: навигация при сбое хостинга и восстановлении сети', async () => {
+  const scope = 'https://example.org/cards/';
+  const index = scope + 'index.html';
+  const handlers = {};
+  const store = new Map();
+  let network;
+  let brokenCache = false;
+  const response = (status, text) => ({ status, text, ok: status === 200, type: 'basic', clone() { return {...this}; } });
+  require('node:vm').runInNewContext(read('sw.js'), {
+    URL, Response, self: { registration: {scope}, location: new URL(scope), addEventListener(name, fn) { handlers[name] = fn; } },
+    caches: {
+      async open() { if (brokenCache) throw Error('quota'); return {put: (key, value) => store.set(key, value)}; },
+      async match(key) { if (brokenCache) throw Error('cache'); return store.get(key); },
+    },
+    async fetch() { if (!network) throw Error('offline'); return network; },
+  });
+  function load(url = scope, mode = 'navigate') {
+    let result;
+    handlers.fetch({request: {url, mode, method: 'GET'}, respondWith(promise) { result = promise; }});
+    return result;
+  }
+  assert.equal((await load()).type, 'error');
+  network = response(503, 'unavailable');
+  assert.equal(await load(), network);
+  assert.equal(store.size, 0);
+  network = response(200, 'v1');
+  assert.equal(await load(), network);
+  assert.equal(store.get(index).text, 'v1');
+  network = response(503, 'unavailable');
+  assert.equal((await load(index + '?start')).text, 'v1');
+  assert.equal(load(scope + 'api/data'), undefined);
+  assert.equal(load(scope + 'api/data', 'cors'), undefined);
+  assert.equal(load(scope + 'ai.js'), undefined);
+  network = response(404, 'missing');
+  assert.equal(await load(), network);
+  network = null;
+  assert.equal((await load()).text, 'v1');
+  network = response(200, 'v2');
+  assert.equal((await load()).text, 'v2');
+  network = null;
+  assert.equal((await load()).text, 'v2');
+  brokenCache = true;
+  for (const status of [200, 503]) {
+    network = response(status, 'network');
+    assert.equal(await load(), network);
+  }
 });
 
 test("навигация не отдаёт устаревший документ, пока сеть доступна", () => {
