@@ -792,7 +792,7 @@ Return ONLY JSON in this exact shape:
     // Example translation must never be empty when we have an example. If the
     // model omitted it (or we only have a dictionary example), translate it
     // ourselves via the free translator into the target language.
-    let exampleTranslation = (ai?.exampleTranslation || "").trim();
+    let exampleTranslation = ai?.example ? String(ai.exampleTranslation || "").trim() : "";
     if (example && !exampleTranslation) {
       try {
         exampleTranslation = (await quickTranslate(example, targetLangCode || "uk", auxTimeout(requestOptions))).trim();
@@ -809,16 +809,18 @@ Return ONLY JSON in this exact shape:
       } catch { /* leave empty on failure */ }
     }
 
+    throwIfAborted(opts.signal);
     const output = {
+      source: mode === "dictionary" ? "dictionary" :
+        (!ai?.back || !ai.example || !cleanIPA(ai.ipa) || !ai.exampleTranslation) ? "fallback" : "ai",
       back,
       ipa,
       example,
       exampleTranslation,
-      exampleTargetTerm: String(ai?.exampleTargetTerm || "").trim(),
+      exampleTargetTerm: ai?.example ? String(ai.exampleTargetTerm || "").trim() : "",
       synonyms: Array.isArray(ai?.synonyms) ? ai.synonyms : [],
     };
-    const hasData = [output.back, output.ipa, output.example, output.exampleTranslation]
-      .some(value => String(value || "").trim()) || output.synonyms.length > 0;
+    const hasData = [output.back, output.ipa, output.example].some(value => String(value || "").trim());
     if (!hasData) {
       const timedOut = results.find(result => result.status === "rejected" && result.reason?.name === "TimeoutError");
       if (timedOut) throw timedOut.reason;

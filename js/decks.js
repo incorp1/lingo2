@@ -933,6 +933,7 @@ async function enrichBulkCard(card, options = {}) {
       learningLanguage: learnCode,
       ...options,
     });
+    enriched.fallback = ai?.source === "fallback";
     if (ai?.example) {
       enriched.example = ai.exampleTranslation
         ? `${ai.example}\n${ai.exampleTranslation}`
@@ -1090,7 +1091,8 @@ async function commitBulkAdd() {
     stateMutated = false;
     closeDialog($("#bulkModal"));
     if (duplicates.length) showDuplicateDialog(duplicates);
-    else toast(t("bulk.added.toast", { n: added }));
+    const usedFallback = enriched.some(item => item?.fallback);
+    if (!duplicates.length || usedFallback) toast(t("bulk.added.toast", { n: added }) + (usedFallback ? " · " + t("ai.fallback") : ""));
     renderBrowse(); renderDecks(); renderDeckSelector(); renderStudy();
   } catch (error) {
     if (stateMutated && stateSnapshot) {

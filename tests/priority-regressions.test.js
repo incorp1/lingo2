@@ -148,6 +148,21 @@ test('03 очистка после набора в изначально пуст
   assert.equal(ctx.editorGeneratedExample, null);
 });
 
+test('11 только IPA не выдаётся за полное заполнение', async () => {
+  const ctx = aiRuntime();
+  load(ctx,'js/ai-practice.js','generateCard');
+  ctx.$('#edFront').value='house';
+  ctx.$('#edBack').value='мой текст';
+  ctx.window.LCAi.generate=async()=>({ipa:'ipa',source:'fallback'});
+  await ctx.generateCard();
+  assert.equal(ctx.$('#edBack').value,'мой текст');
+  assert.equal(ctx.$('#edHint').value,'ipa');
+  assert.match(ctx.$('#aiStatus').textContent,/ai.fallback.*ai.unchanged/);
+  ctx.window.LCAi.generate=async()=>{throw Error('fixture-secret')};
+  await ctx.generateCard();
+  assert.doesNotMatch(ctx.$('#aiStatus').textContent,/fixture-secret/);
+});
+
 const generated = { '#edBack': 'дом', '#edExample': 'A house.\nДом.', '#edHint': '/haʊs/' };
 for (const field of Object.keys(generated)) {
   test(`03 поздний ответ сохраняет ручное изменение ${field} и заполняет остальные поля`, async () => {

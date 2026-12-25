@@ -273,7 +273,8 @@ async function generateCard() {
       }
       return false;
     };
-    fillUnchanged("#edBack", data.back);
+    const unchanged = [];
+    if (!fillUnchanged("#edBack", String(data.back || "").trim())) unchanged.push(t("selection.translate"));
     const generatedExample = {
       sentence: String(data.example || "").trim(),
       translation: String(data.exampleTranslation || "").trim(),
@@ -282,15 +283,18 @@ async function generateCard() {
     generatedExample.displayValue = [generatedExample.sentence, generatedExample.translation].filter(Boolean).join("\n");
     if (generatedExample.sentence && fillUnchanged("#edExample", generatedExample.displayValue)) {
       editorGeneratedExample = generatedExample;
-    }
-    fillUnchanged("#edHint", String(data.ipa || "").trim());
-    statusEl.className = "ai-status success";
-    statusEl.textContent = t("ai.filled");
+    } else unchanged.push(t("modal.example"));
+    if (!fillUnchanged("#edHint", String(data.ipa || "").trim())) unchanged.push(t("ai.hintField"));
+    const messages = [];
+    if (data.source === "fallback") messages.push(t("ai.fallback"));
+    if (unchanged.length) messages.push(t("ai.unchanged") + ": " + unchanged.join(", "));
+    statusEl.className = messages.length ? "ai-status" : "ai-status success";
+    statusEl.textContent = messages.join(" · ") || t("ai.filled");
   } catch (e) {
     if (isAbortError(e)) return;
     if (!isCurrentAiJob(job)) return;
     statusEl.className = "ai-status error";
-    statusEl.textContent = `${t("ai.failed")}: ${shortErr(e)}`;
+    statusEl.textContent = t("ai.failed") + ". " + t("ai.noChanges");
     toast(statusEl.textContent, { error: true });
   } finally {
     const owner = ownsAiJob(job);
