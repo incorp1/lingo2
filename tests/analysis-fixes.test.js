@@ -82,6 +82,7 @@ function createRuntime({ settings = {}, cards = [] } = {}) {
     $: () => ({ textContent: "" }),
     toast: () => {},
     t: key => key,
+    structuredClone, saveAndFlush: async () => {},
     save: () => {},
     renderStudy: () => {},
     markCardDirty: () => {},
@@ -241,7 +242,7 @@ test('07 две оценки одного слова и две отмены со
   assert.equal(deletedEventIds.length, 2);
 });
 
-test("Undo восстанавливает снимок карточки, историю и удаляет записанное событие", () => {
+test("Undo восстанавливает снимок карточки, историю и удаляет записанное событие", async () => {
   const runtime = createRuntime({ settings: { algorithm: "fsrs", learnSteps: [1] } });
   const value = card();
   runtime.state.cards.push(value);
@@ -266,7 +267,7 @@ test("Undo восстанавливает снимок карточки, ист�
 
   value.info = "Справка после оценки";
   value.example = "Новый пример";
-  runtime.context.undo();
+  await runtime.context.undo();
   assert.equal(value.info, "Справка после оценки");
   assert.equal(value.example, "Новый пример");
 

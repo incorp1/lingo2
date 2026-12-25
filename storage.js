@@ -1109,7 +1109,7 @@
       });
     }
 
-    function flushAppState() {
+    function flushAppState({ isolatedUndo = false } = {}) {
       if (stateFlushing) return stateFlushing;
       if (!statePending && pendingReviewEvents.length === 0) return Promise.resolve();
       const delta = statePending || buildStateDelta({ cards: [], decks: [], settings: {}, history: {}, streak: {} });
@@ -1128,8 +1128,8 @@
         } catch (error) {
           error.storageError = true;
           lastError = error;
-          statePending = mergeStateDeltas(delta, statePending);
-          const retrying = !(error instanceof StaleWriteError) && error.name !== "StaleWriteError" && isRetryableStorageError(error);
+          if (!isolatedUndo) statePending = mergeStateDeltas(delta, statePending);
+          const retrying = !isolatedUndo && !(error instanceof StaleWriteError) && error.name !== "StaleWriteError" && isRetryableStorageError(error);
           emitStatus("error", { key: "app-state", retrying });
           if (retrying) scheduleRetry();
           throw error;

@@ -597,7 +597,7 @@ function reveal() {
 let gradeSaving = false;
 
 async function grade(g) {
-  if (gradeSaving || (typeof isLearningLanguageSwitchBusy === "function" && isLearningLanguageSwitchBusy()) || !session?.currentId || !session.revealed) return;
+  if ((typeof undoSaving !== "undefined" && undoSaving) || gradeSaving || (typeof isLearningLanguageSwitchBusy === "function" && isLearningLanguageSwitchBusy()) || !session?.currentId || !session.revealed) return;
   const card = getCardById(session.currentId);
   if (!card || (session.deckId && card.deckId !== session.deckId) ||
       (typeof studyCardInScope === "function" && !studyCardInScope(card))) return;

@@ -172,6 +172,8 @@ storage.js → fsrs.js → ai.js → seed.js
 
 ## 4. Данные и важные контракты
 
+`undo` и `undoReview` асинхронны. После предварительного flush отмена выполняет `saveAndFlush({isolatedUndo:true})`; её неуспешная дельта не повторяется автоматически.
+
 `nextDueAt` применяется только в Учёбе с фильтрами активной очереди.
 
 `scheduleAnswer` обновляет `sessionReviewedIds` после `pushUndo`; отмена повторной оценки сохраняет слово в практике.

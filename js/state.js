@@ -703,9 +703,10 @@ async function flushState() {
   await window.LCStorage.flush();
 }
 
-async function saveAndFlush() {
+async function saveAndFlush({ isolatedUndo = false } = {}) {
   save();
-  await flushState();
+  if (isolatedUndo) await window.LCStorage.flushAppState({ isolatedUndo: true });
+  else await flushState();
 }
 
 async function mutateAndFlush(mutator) {

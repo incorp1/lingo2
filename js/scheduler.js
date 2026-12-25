@@ -38,7 +38,9 @@ function pushUndo(card) {
   return entry;
 }
 
-function undo() {
+let undoSaving = false;
+async function undo() {
+  if (undoSaving) return;
   if (undoStack.length === 0) { toast(t("study.noUndo")); return; }
   if (typeof gradeSaving !== "undefined" && gradeSaving) return;
   const entry = undoStack[undoStack.length - 1];
@@ -53,7 +55,39 @@ function undo() {
     toast(t("study.noUndo"));
     return;
   }
-  undoStack.pop();
+  undoSaving = true;
+  let previous;
+  try {
+    // Не смешивать предыдущие незаписанные изменения с отменой.
+    if (window.LCStorage?.hasPendingAppState?.()) await window.LCStorage.flush();
+    if (entry !== undoStack[undoStack.length - 1] || card !== getCardById(entry.cardId) ||
+        card.deckId !== entry.cardSnapshot.deckId || !session ||
+        (session.deckId ?? null) !== entry.sessionDeckId) return false;
+    previous = structuredClone({ state, session });
+    applyReviewUndo(entry, card);
+    await saveAndFlush({ isolatedUndo: true });
+  } catch (error) {
+    if (previous) {
+      state = previous.state;
+      session = previous.session;
+      rebuildEntityIndexes();
+      resetDirtyState();
+    }
+    reportSaveError(error);
+    toast(t("toast.saveFailed"), { error: true });
+    updateUndoBtn();
+    return false;
+  } finally {
+    undoSaving = false;
+  }
+  if (undoStack[undoStack.length - 1] === entry) undoStack.pop();
+  $("#streakDays").textContent = state.streak.current || 0;
+  renderStudy();
+  updateUndoBtn();
+  toast(t("study.undone.toast"));
+}
+
+function applyReviewUndo(entry, card) {
   {
     // Отменяем оценку, но не последующие правки содержимого и справки.
     for (const key of ["state", "suspendedFrom", "step", "ease", "interval", "relearnInterval",
@@ -113,15 +147,10 @@ function undo() {
     }
     session.revealed = true;
   }
-  save();
-  $("#streakDays").textContent = state.streak.current || 0;
-  renderStudy();
-  updateUndoBtn();
-  toast(t("study.undone.toast"));
 }
 
 function undoReview() {
-  undo();
+  return undo();
 }
 
 function updateUndoBtn() {
