@@ -448,7 +448,7 @@ async function renderBackupMetadata() {
   }
   const last = $("#backupLastSuccessful");
   if (last) {
-    const value = await window.LCStorage.getLocalMetadata("lastSuccessfulBackupAt");
+    const value = await window.LCStorage.getLocalMetadata("lastConfirmedBackupAt");
     const date = typeof value === "string" ? new Date(value) : null;
     last.textContent = date && Number.isFinite(date.getTime())
       ? t("settings.backup.last", { date: date.toLocaleString(state.settings.language) })

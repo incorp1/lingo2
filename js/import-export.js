@@ -314,18 +314,27 @@ function downloadBackupFile(file, filename) {
   }, 60000);
 }
 
-async function recordSuccessfulBackup() {
+async function confirmBackupSaved(filename) {
+  // Ни клик по ссылке, ни завершение share() не гарантируют запись файла.
   const timestamp = new Date().toISOString();
-  await window.LCStorage.setLocalMetadata("lastSuccessfulBackupAt", timestamp);
-  if (typeof renderBackupMetadata === "function") await renderBackupMetadata();
+  const confirmed = await confirmDialog({
+    title: t("backup.savedTitle"), message: t("backup.savedCheck"),
+    detail: filename, confirmLabel: t("backup.savedYes"),
+  });
+  if (!confirmed) return;
+  try {
+    await window.LCStorage.setLocalMetadata("lastConfirmedBackupAt", timestamp);
+    if (typeof renderBackupMetadata === "function") await renderBackupMetadata();
+  } catch {
+    toast(t("backup.dateFailed"), { error: true });
+  }
 }
 
 async function exportData() {
   try {
     const { file, filename } = await buildBackupFile();
     downloadBackupFile(file, filename);
-    await recordSuccessfulBackup();
-    toast(t("toast.exported"));
+    await confirmBackupSaved(filename);
   } catch (error) {
     console.error("Backup export failed:", error);
     toast(t("toast.exportFailed"), { error: true });
@@ -340,9 +349,7 @@ async function shareExportData() {
       if (typeof navigator.canShare !== "function" || navigator.canShare(shareData)) {
         try {
           await navigator.share(shareData);
-          await recordSuccessfulBackup();
-          toast(t("toast.shared"));
-          return;
+          return confirmBackupSaved(filename);
         } catch (error) {
           if (error?.name === "AbortError") return;
           console.warn("File sharing failed; trying text sharing:", error);
@@ -350,17 +357,14 @@ async function shareExportData() {
       }
       try {
         await navigator.share({ title: filename, text });
-        await recordSuccessfulBackup();
-        toast(t("toast.shared"));
-        return;
+        return confirmBackupSaved(filename);
       } catch (error) {
         if (error?.name === "AbortError") return;
         console.warn("Text sharing failed; downloading backup instead:", error);
       }
     }
     downloadBackupFile(file, filename);
-    await recordSuccessfulBackup();
-    toast(t("toast.shareUnsupported"));
+    await confirmBackupSaved(filename);
   } catch (error) {
     console.error("Backup sharing failed:", error);
     toast(t("toast.shareFailed"), { error: true });

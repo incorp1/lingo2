@@ -216,6 +216,8 @@ UI-оценка: `0=Again`, `1=Hard`, `2=Good`, `3=Easy`; `FSRS.schedule` пол
 
 ### Копии и опасные операции
 
+`confirmBackupSaved` после скачивания или отправки полной копии обновляет локальную дату `lastConfirmedBackupAt` только по явному подтверждению пользователя. Отмена не меняет дату. Старый `lastSuccessfulBackupAt` не подтверждал запись файла.
+
 
 Актуальный формат `backup.js / CONFIG.format` — **3** (копия включает языковые профили и `learningLanguage` колод/карточек; форматы 1–2 читаются как legacy). `buildFullExport` сохраняет состояние, reviewEvents и practiceDraft; рабочий экспорт вызывает его с `{ includeSecrets: true }`. Копия может содержать AI-ключ.
 
