@@ -70,7 +70,7 @@ test('План-15 12: отклонить повреждённые ответы �
 
 test('План-15 14: отмена очищает только собственное ожидание', async () => {
   const ui = require('node:fs').readFileSync('js/ui.js','utf8');
-  for (const order of ['before','during','after','language']) {
+  for (const order of ['before','during','after','language','history']) {
     const ctx = practiceFixture();
     const history = [], loading = new Set();
     let serial = 0;
@@ -104,6 +104,19 @@ test('План-15 14: отмена очищает только собствен�
     ctx.cancelAiJobsForContext('editor:other');
     check(true);
     if(order==='language') ctx.cancelLanguageAiJobs();
+    else if (order === "history") {
+      ctx.activePracticeHistory = () => [{id:"H", text:"Old", questions:[]}];
+      ctx.practiceHistoryLanguageOf = () => "nb";
+      vm.runInContext(source.slice(source.indexOf("function openPracticeFromHistory("), source.indexOf("function uiLocale(")),ctx);
+      const signal = vm.runInContext("activeAiJob.controller.signal",ctx);
+      ctx.openPracticeFromHistory("missing");
+      assert.equal(signal.aborted,false);
+      ctx.openPracticeFromHistory("H");
+      assert.equal(signal.aborted,true);
+      assert.equal(ctx.practiceState.payload.text,"Old");
+      assert.equal(ctx.$("#practiceCheckBtn").hidden,true);
+      ctx.closePractice();
+    }
     else ctx.closePractice();
     if(order==='before') await a();
     ctx.openPractice();
@@ -112,7 +125,7 @@ test('План-15 14: отмена очищает только собствен�
     if(order==='during'){await a(); check(true);}
     await b();
     check(false);
-    if(order==='after'||order==='language') await a();
+    if(order==='after'||order==='language'||order==='history') await a();
     check(false);
     assert.deepEqual(history.map(x=>x.payload.text),['B']);
     ctx.window.LCAi.chatJson=async()=>{throw new Error('offline');};

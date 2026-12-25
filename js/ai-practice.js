@@ -1410,6 +1410,7 @@ function openPracticeFromHistory(id) {
   });
   if (!payload?.text) return;
 
+  if (hasActiveAiJob("practice-generate")) cancelAiJobsForContext(practiceContextId());
   cancelPracticeCheck("history opened");
   practiceState.id = `history-${h.id}`;
   practiceState.learningLanguage = practiceHistoryLanguageOf(h);
