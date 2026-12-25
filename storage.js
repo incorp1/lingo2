@@ -447,8 +447,8 @@
     }
 
     async function appendDeck(deckInput, options = {}) {
-      if (!deckInput || typeof deckInput !== "object" || Array.isArray(deckInput)
-        || !Array.isArray(deckInput.cards)) {
+      const inputs = Array.isArray(deckInput) ? deckInput : [deckInput];
+      if (!inputs.length || inputs.some(item => !item || !Array.isArray(item.cards))) {
         throw new TypeError("Invalid deck");
       }
       const expectedRevision = Number.isSafeInteger(options.expectedRevision)
@@ -497,6 +497,18 @@
               const usedDeckIds = new Set(existingDecks.map(deck => deck.id));
               const usedCardIds = new Set(existingCards.map(card => card.id));
               const now = Date.now();
+              const addedDecks = [];
+              const addedCards = [];
+              for (const input of inputs) {
+                const batch = prepareDeck(input, usedDeckIds, usedCardIds, now);
+                decksStore.put(batch.deck);
+                addedDecks.push(batch.deck);
+                for (const card of batch.cards) {
+                  cardsStore.put(card);
+                  addedCards.push(card);
+                }
+              }
+              function prepareDeck(deckInput, usedDeckIds, usedCardIds, now) {
               const deckId = createEntityId("deck", usedDeckIds);
               const deck = {
                 id: deckId,
@@ -530,14 +542,14 @@
                 updatedAt: now,
                 lastReview: null,
               }));
-              decksStore.put(deck);
-              for (const card of cards) cardsStore.put(card);
+              return { deck, cards };
+              }
               const nextMeta = clone(meta || { key: "app" });
               nextMeta.key = "app";
               nextMeta.revision = actualRevision + 1;
               nextMeta.updatedAt = now;
               settingsStore.put(nextMeta);
-              result = { deck, cards, revision: nextMeta.revision, updatedAt: now };
+              result = { deck: addedDecks[0], decks: addedDecks, cards: addedCards, revision: nextMeta.revision, updatedAt: now };
             }).catch(fail);
             tx.oncomplete = () => {
               if (settled) return;
@@ -550,10 +562,9 @@
         });
         stateKnownRevision = committed.revision;
         if (stateBaseline) {
-          stateBaseline.decks.set(committed.deck.id, {
-            value: clone(committed.deck),
-            signature: recordSignature(committed.deck),
-          });
+          for (const deck of committed.decks) {
+            stateBaseline.decks.set(deck.id, { value: clone(deck), signature: recordSignature(deck) });
+          }
           for (const card of committed.cards) {
             stateBaseline.cards.set(card.id, {
               value: clone(card),

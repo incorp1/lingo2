@@ -438,6 +438,10 @@ function bindEvents() {
     const file = e.target.files[0];
     if (file) importData(file, "full");
   };
+  $("#deckImportFile").onchange = e => {
+    const file = e.target.files[0];
+    if (file) importData(file, "deck");
+  };
   $("#recoveryUndoBtn").onclick = restoreRecentChange;
 
   // Bulk-ops in Browse

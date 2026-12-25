@@ -17,20 +17,19 @@ test("P46: additive deck append is atomic, revision guarded, and preserves activ
   assert.match(storage, /const cards = deckInput\.cards\.map/);
   assert.match(storage, /direction: deckInput\.direction === "reverse"/);
   assert.doesNotMatch(storage.slice(storage.indexOf("async function appendDeck"), storage.indexOf("async function replaceAppSnapshot")), /activeDeckId\s*=/);
-  assert.match(
-    importer,
-    /LCStorage\.appendDeck\(\{\s*\.\.\.result\.deck,\s*learningLanguage: importLanguage,\s*\},\s*\{\s*expectedRevision: Number\(state\.revision\)/s
-  );
+  assert.match(importer, /inputs\.push\(\{ \.\.\.deck, learningLanguage: importLanguage \}\)/);
+  assert.match(importer, /LCStorage\.appendDeck\(inputs\.length === 1 \? inputs\[0\] : inputs, \{\s*expectedRevision: Number\(state\.revision\)/s);
 });
 
-test("P47: settings expose only repeatable full restore while legacy deck parsing remains compatible", () => {
+test("P47: отдельные обработчики полной копии и добавления колод", () => {
   const html = read("index.html");
   const shell = read("js/app-shell.js");
   const importer = read("js/import-export.js");
 
   assert.match(html, /id="importFile"[^>]+accept="application\/json,\.json"/);
-  assert.doesNotMatch(html, /id="deckImportFile"/);
-  assert.doesNotMatch(shell, /\$\("#deckImportFile"\)/);
+  assert.match(html, /id="deckImportFile"[^>]+accept="application\/json,\.json"/);
+  assert.match(shell, /\$\("#deckImportFile"\)\.onchange[\s\S]{0,120}importData\(file, "deck"\)/);
+  assert.match(shell, /\$\("#importFile"\)\.onchange[\s\S]{0,120}importData\(file, "full"\)/);
   assert.match(importer, /importData\(file, expectedKind = "full"\)/);
   assert.match(importer, /expectedKind === "deck"/);
   assert.match(importer, /input\.value = ""/);

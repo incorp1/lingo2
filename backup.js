@@ -501,12 +501,18 @@
   }
 
   function sanitizeLegacyDecks(rawDecks) {
-    if (!Array.isArray(rawDecks) || rawDecks.length > LIMITS.decks) return null;
-    return rawDecks.filter(isRecord).map(raw => sanitizeDeckContent({
-      ...raw,
-      name: cleanString(raw.name, LIMITS.shortText) || "Imported",
-      cards: Array.isArray(raw.cards) ? raw.cards.filter(isRecord) : [],
-    })).filter(Boolean);
+    if (!Array.isArray(rawDecks) || !rawDecks.length || rawDecks.length > LIMITS.decks) return null;
+    const decks = [];
+    let cardCount = 0;
+    for (const raw of rawDecks) {
+      if (!isRecord(raw) || !Array.isArray(raw.cards)) return null;
+      cardCount += raw.cards.length;
+      if (cardCount > LIMITS.cards) return null;
+      const deck = sanitizeDeckContent({ ...raw, name: cleanString(raw.name, LIMITS.shortText) || "Imported" });
+      if (!deck) return null;
+      decks.push(deck);
+    }
+    return decks;
   }
 
   function sanitizeReviewEvents(raw, state) {

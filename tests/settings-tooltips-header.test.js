@@ -56,12 +56,13 @@ test("settings tooltips use an explicit usefulness whitelist on mobile and deskt
   assert.match(desktopRules, /display: none !important;/);
 });
 
-test("data settings remove deck import and move descriptions into tooltips", () => {
+test("Добавление колоды доступно отдельно, пояснение в подсказке", () => {
   const html = read("index.html");
 
-  assert.ok(!html.includes('for="deckImportFile"'));
-  assert.ok(!html.includes('id="deckImportFile"'));
-  assert.ok(!html.includes('data-i18n="settings.backup.addDeck"'));
+  assert.ok(html.includes('for="deckImportFile"'));
+  assert.ok(html.includes('id="deckImportFile"'));
+  assert.ok(html.includes('data-i18n="settings.backup.addDeck"'));
+  assert.ok(html.includes('class="row-hint js-tooltip" data-i18n="settings.backup.addDeckHint"'));
   assert.match(html, /class="block-desc js-tooltip" data-i18n="settings\.backup\.desc"/);
   for (const key of [
     "settings.backup.restoreFullHint",

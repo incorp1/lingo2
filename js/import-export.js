@@ -68,7 +68,8 @@ function resetCardProgress(card, startingEase, now) {
   return reset;
 }
 
-async function resolveDeckImportLanguage(deckLanguage) {
+async function resolveDeckImportLanguage(deckLanguage, name = "") {
+  const detail = [name, t("confirm.deckImport.detail")].filter(Boolean).join(" — ");
   const activeLanguage = normalizeLearningLanguage(state.activeLearningLanguage);
   const languageLabel = code => t(`language.name.${code}`);
   // An unlabeled legacy deck must be assigned explicitly; default is English.
@@ -76,7 +77,7 @@ async function resolveDeckImportLanguage(deckLanguage) {
     const selected = await confirmDialog({
       title: t("confirm.deckImport.title"),
       message: t("confirm.deckImport.chooseLanguage"),
-      detail: t("confirm.deckImport.detail"),
+      detail,
       confirmLabel: t("confirm.deckImport.action"),
       choice: { value: "en", options: languageCodes().map(code => ({ value: code, label: languageLabel(code) })) },
     });
@@ -89,7 +90,7 @@ async function resolveDeckImportLanguage(deckLanguage) {
       deckLang: languageLabel(deckLanguage),
       activeLang: languageLabel(activeLanguage),
     }),
-    detail: t("confirm.deckImport.detail"),
+    detail,
     confirmLabel: t("confirm.deckImport.action"),
   });
   return keepDeckLanguage ? deckLanguage : null;
@@ -444,28 +445,30 @@ async function importFullBackup(text) {
 
 async function importDeckBackup(text) {
   const result = window.LCBackup.parse(text);
-  if (result.kind !== "deck") {
+  const decks = result.kind === "deck" ? [result.deck] : result.kind === "decks" ? result.decks : [];
+  if (!decks.length) {
     rejectImport(
       result.kind === "error" ? result : { reason: "wrong-kind" },
       "deck"
     );
     return;
   }
-  const importLanguage = await resolveDeckImportLanguage(result.deck.learningLanguage);
-  if (!importLanguage) return;
+  const inputs = [];
+  for (const deck of decks) {
+    const importLanguage = await resolveDeckImportLanguage(deck.learningLanguage, deck.name);
+    if (!importLanguage) return;
+    inputs.push({ ...deck, learningLanguage: importLanguage });
+  }
   if (typeof commitSettingsDrafts === "function") {
     const committedDrafts = await commitSettingsDrafts("deck-import");
     if (committedDrafts === false) return;
   }
   await window.LCStorage.flush();
-  const committed = await window.LCStorage.appendDeck({
-    ...result.deck,
-    learningLanguage: importLanguage,
-  }, {
+  const committed = await window.LCStorage.appendDeck(inputs.length === 1 ? inputs[0] : inputs, {
     expectedRevision: Number(state.revision) || 0,
   });
-  state.decks.push(committed.deck);
-  state.cards.push(...committed.cards);
+  for (const deck of committed.decks || [committed.deck]) state.decks.push(deck);
+  for (const card of committed.cards) state.cards.push(card);
   state.revision = committed.revision;
   state.updatedAt = committed.updatedAt;
   rebuildEntityIndexes();
