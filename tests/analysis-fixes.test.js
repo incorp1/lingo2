@@ -221,6 +221,26 @@ test("Очередь: relearning-карточка FSRS (review с интерва
   assert.ok(ids.indexOf("card-rel") < ids.indexOf("card-review"));
 });
 
+test('07 две оценки одного слова и две отмены сохраняют состав практики', async () => {
+  const value = card({front:'house'});
+  const {context, state, deletedEventIds} = createRuntime({cards:[value]});
+  state.sessionReviewedIds = ['other'];
+  context.activeCards = () => state.cards;
+  const source = fs.readFileSync(path.join(root, 'js/ai-practice.js'), 'utf8');
+  vm.runInContext(source.match(/^function practiceWordPool[\s\S]*?^}/m)[0], context);
+  context.session = {deckId:null,queue:[],queuedIds:new Set(),currentId:value.id,
+    currentCardVariants:[{mode:'word',front:'english'}],currentCardVariantIndex:0,currentCardGrades:[2]};
+  context.scheduleAnswer(value, 2);
+  context.scheduleAnswer(value, 2);
+  await context.undo();
+  assert.equal(context.practiceWordPool('last').length, 1);
+  assert.equal(state.history['2026-09-18'].reviewed, 1);
+  await context.undo();
+  assert.equal(context.practiceWordPool('last').length, 0);
+  assert.deepEqual(Array.from(state.sessionReviewedIds), ['other']);
+  assert.equal(deletedEventIds.length, 2);
+});
+
 test("Undo восстанавливает снимок карточки, историю и удаляет записанное событие", () => {
   const runtime = createRuntime({ settings: { algorithm: "fsrs", learnSteps: [1] } });
   const value = card();

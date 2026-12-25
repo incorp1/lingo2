@@ -626,8 +626,6 @@ async function grade(g) {
     clearStudyCycle(card.id);
     state.studyResume = { deckId: session.deckId ?? null, currentId: null };
     markMetaDirty();
-    if (!Array.isArray(state.sessionReviewedIds)) state.sessionReviewedIds = [];
-    if (!state.sessionReviewedIds.includes(card.id)) state.sessionReviewedIds.push(card.id);
     scheduleAnswer(card, variantResult.grade);
     updateStreak(false, false);
     await saveAndFlush();

@@ -8,6 +8,7 @@ function pushUndo(card) {
   const dk = todayKey();
   const entry = {
     cardId: card.id,
+    alreadyReviewed: state.sessionReviewedIds?.includes(card.id) === true,
     sessionDeckId: session?.deckId ?? null,
     cardSnapshot: JSON.parse(JSON.stringify(card)),
     historyKey: dk,
@@ -65,7 +66,7 @@ function undo() {
   // Analysis fix #4: drop the recorded review event so the journal matches
   // the undone answer and difficulty recalculation cannot re-count it.
   if (entry.reviewEventId) window.LCStorage?.deleteReviewEventsByIds?.([entry.reviewEventId]);
-  if (Array.isArray(state.sessionReviewedIds)) {
+  if (!entry.alreadyReviewed && Array.isArray(state.sessionReviewedIds)) {
     state.sessionReviewedIds = state.sessionReviewedIds.filter(id => id !== entry.cardId);
   }
   // Restore the study cycle the card was in before the answer.
@@ -315,6 +316,8 @@ function scheduleAnswer(card, grade) {
   const now = Date.now();
   const previousLapses = Number(card.lapses) || 0;
   const undoEntry = pushUndo(card);
+  if (!Array.isArray(state.sessionReviewedIds)) state.sessionReviewedIds = [];
+  if (!state.sessionReviewedIds.includes(card.id)) state.sessionReviewedIds.push(card.id);
 
   // Dispatch before incrementing reps so a legacy SM-2 review card is migrated
   // into FSRS from the persisted pre-answer memory state. Any real SM-2 answer
