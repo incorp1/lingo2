@@ -1081,9 +1081,9 @@ function normalizePracticeGrammar(raw) {
   if (!raw || typeof raw !== "object") return null;
   const allowed = new Set(["correct", "partial", "incorrect"]);
   const verdict = allowed.has(raw.verdict) ? raw.verdict : null;
-  const note = String(raw.note || "").slice(0, 10000);
+  const note = typeof raw.note === "string" ? raw.note.trim().slice(0, 10000) : "";
   if (!verdict && !note) return null;
-  return { verdict: verdict || "partial", note };
+  return { verdict, note };
 }
 
 function normalizePracticeResult(data) {
@@ -1233,7 +1233,7 @@ function renderPracticeFeedback(data) {
           <div class="practice-fb-your"><span>${escape(t("practice.yourAnswer"))}:</span> ${escape(practiceState.answers[i] || "—")}</div>
           <div class="practice-fb-verdict ${v}">${escape(verdictLabel(v))}</div>
           ${it.feedback ? `<div class="practice-fb-text">${escape(it.feedback)}</div>` : ""}
-          ${it.grammar ? `<div class="practice-fb-grammar ${it.grammar.verdict}"><span>${escape(t("practice.grammar"))}:</span> ${escape(t("practice.grammar." + it.grammar.verdict))}${it.grammar.note ? ` — ${escape(it.grammar.note)}` : ""}</div>` : ""}
+          ${it.grammar ? `<div class="practice-fb-grammar ${it.grammar.verdict || ""}"><span>${escape(t("practice.grammar"))}:</span> ${[it.grammar.verdict ? t("practice.grammar." + it.grammar.verdict) : "", it.grammar.note].filter(Boolean).map(value => escape(value)).join(" — ")}</div>` : ""}
           ${it.model ? `<div class="practice-fb-model"><span>${escape(t("practice.modelAnswer"))}:</span> ${escape(it.model)}</div>` : ""}
         </div>`;
       }).join("")}
