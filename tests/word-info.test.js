@@ -60,8 +60,26 @@ test("генерация информации идёт через AI-прова�
   assert.match(ai, /ОБЪЯСНИ СЛОВО `;/);
   assert.match(ai, /Правила ответа:/);
   assert.match(ai, /Похожие слова/);
-  assert.match(ai, /wordInfoSystemPrompt\(learnedName\),/);
-  assert.match(ai, /wordInfoPrompt\(word, learnedName\),/);
+  assert.match(ai, /wordInfoSystemPrompt\(learnedName, targetLang\),/);
+  assert.match(ai, /wordInfoPrompt\(word, learnedName, targetLang\),/);
+  assert.match(read('js/study.js'), /generateWordInfo\(card, \{[^}]*targetLang: aiTargetLangName\(\)/);
+});
+
+test('14: язык пояснений и переводов независим от языка примеров', () => {
+  const ai = read('ai.js');
+  const prompts = require('node:vm').runInNewContext(ai.slice(ai.indexOf('function wordInfoSystemPrompt'), ai.indexOf('function parsePromptList')) + '\n;({wordInfoSystemPrompt, wordInfoPrompt})');
+  for (const target of ['Russian', 'Ukrainian', 'English']) {
+    for (const learned of ['English', 'Norwegian Bokmål']) {
+      const user = prompts.wordInfoPrompt('bank', learned, target);
+      for (const message of [prompts.wordInfoSystemPrompt(learned, target), user]) {
+        assert.ok(message.includes(`Язык пояснений, заголовков и переводов: ${target}`));
+        assert.ok(message.includes(`на языке ${learned}`));
+        assert.doesNotMatch(message, /русск/i);
+      }
+      assert.equal(user.split(`с переводом на ${target}`).length - 1, 3);
+      assert.ok(user.slice(user.indexOf('ОБЪЯСНИ СЛОВО')).includes(`переводов: ${target}`));
+    }
+  }
 
   const study = read("js/study.js");
   assert.match(study, /window\.LCAi\.generateWordInfo\(card/);

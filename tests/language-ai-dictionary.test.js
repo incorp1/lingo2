@@ -35,8 +35,8 @@ test("промпты генерации карточки строятся на �
 test("пакетные примеры и Word Info получают название языка обучения", () => {
   const ai = read("ai.js");
   assert.match(ai, /learningLangName: opts\.learningLangName \|\| learningAiName\(opts\.learningLanguage\)/);
-  assert.match(ai, /function wordInfoSystemPrompt\(learnedName\)/);
-  assert.match(ai, /function wordInfoPrompt\(word, learnedName\)/);
+  assert.match(ai, /function wordInfoSystemPrompt\(learnedName, targetLang\)/);
+  assert.match(ai, /function wordInfoPrompt\(word, learnedName, targetLang\)/);
   assert.match(ai, /const learned = promptOptions\?\.learningLangName \|\| "English";/);
   assert.match(ai, /Learning language of the cards: \$\{learned\}/);
 });

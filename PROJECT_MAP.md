@@ -186,7 +186,7 @@ storage.js → fsrs.js → ai.js → seed.js
 
 `normalizePracticeResult` отклоняет неизвестные оценки и несовпадающее количество ответов.
 
-`wordInfoAiReady` управляет доступностью генерации и обновления, не закрывая сохранённую справку.
+`wordInfoAiReady` управляет доступностью генерации и обновления, не закрывая сохранённую справку. В `requestWordInfo` язык примеров задаёт `learningLangName`, язык пояснений и переводов — `targetLang` из `aiTargetLangName()`. Смена интерфейса не запускает генерацию.
 
 `generateCard` сравнивает `dataset.editRevision` с началом запроса. Ручное редактирование примера очищает `editorGeneratedExample`.
 

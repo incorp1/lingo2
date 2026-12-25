@@ -1227,6 +1227,7 @@ async function requestWordInfo() {
       key: state.settings.aiKey,
       model: state.settings.aiModel || undefined,
       temperature: state.settings.exampleTemperature,
+      targetLang: aiTargetLangName(),
       learningLanguage: context.aiLanguageOptions.learningLanguage,
       learningLangName: learningLangName(),
       signal: job.controller.signal,
