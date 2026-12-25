@@ -61,6 +61,13 @@ for (const algorithm of ['sm2', 'fsrs']) {
     context.scheduleAnswer(card, 3);
     assert.equal(card.lapses, 8);
     assert.notEqual(card.state, 'suspended', 'Повторная пауза без новой ошибки');
+    assert.equal(card.state, 'review');
+    const restarted = study(algorithm);
+    Object.assign(restarted.card, JSON.parse(JSON.stringify(card)), { due: Date.now() - 1 });
+    restarted.context.scheduleAnswer(restarted.card, 0);
+    assert.equal(restarted.card.lapses, 9);
+    assert.equal(restarted.card.state, 'suspended');
+    assert.equal(restarted.context.unsuspendCard(restarted.card), true);
   });
 }
 

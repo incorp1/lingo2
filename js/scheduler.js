@@ -313,6 +313,7 @@ function scheduleAnswerSM2(card, grade) {
 function scheduleAnswer(card, grade) {
   const s = state.settings;
   const now = Date.now();
+  const previousLapses = Number(card.lapses) || 0;
   const undoEntry = pushUndo(card);
 
   // Dispatch before incrementing reps so a legacy SM-2 review card is migrated
@@ -345,8 +346,9 @@ function scheduleAnswer(card, grade) {
   markCardDirty(card);
   markMetaDirty();
 
-  // Leech detection
-  if (s.leechThreshold > 0 && card.lapses >= s.leechThreshold && card.state !== "suspended") {
+  // После ручного возврата прежние срывы сами по себе не вызывают паузу.
+  if (s.leechThreshold > 0 && card.lapses > previousLapses &&
+      card.lapses >= s.leechThreshold && card.state !== "suspended") {
     suspendCard(card);
     toast(t("study.leech.toast"));
   }
