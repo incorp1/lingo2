@@ -610,6 +610,7 @@ function bindEvents() {
       if (e.key === "Escape") closeDeckBrowse();
       return;
     }
+    if (activeDialog && !activeDialog.hidden) return;
     if (e.target.matches("input, textarea, select")) return;
     if (!$("#view-study").classList.contains("active")) return;
     if (e.code === "Space") { e.preventDefault(); if (!session?.revealed) reveal(); }
