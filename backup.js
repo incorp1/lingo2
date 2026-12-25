@@ -190,6 +190,15 @@
     out.aiModel = cleanString(raw.aiModel, LIMITS.shortText);
     out.aiProvider = enumValue(raw.aiProvider, PROVIDERS, "openai");
     out.aiMode = enumValue(raw.aiMode, AI_MODES, "off");
+    // Отсутствующие поля старых копий оставляем для штатных настроек по умолчанию.
+    for (const prefix of ["example", "practice"]) {
+      for (const suffix of ["Topics", "Situations", "Styles"]) {
+        const key = prefix + suffix;
+        if (typeof raw[key] === "string") out[key] = cleanString(raw[key]);
+      }
+      const key = prefix + "Temperature";
+      if (Number.isFinite(raw[key]) && raw[key] >= 0 && raw[key] <= 2) out[key] = raw[key];
+    }
     out.algorithm = enumValue(raw.algorithm, ALGORITHMS, "sm2");
     out.theme = enumValue(raw.theme, THEMES, "auto");
     out.language = enumValue(raw.language, LANGUAGES, "uk");

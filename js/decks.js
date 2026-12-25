@@ -73,19 +73,13 @@ function openDeckActionMenu(trigger, deckId) {
 function exportDeck(deckId) {
   const deck = getDeckById(deckId);
   if (!deck) return;
-  const cards = getDeckCards(deckId).map(({
-    type, front, back, example, exampleSentence, exampleTranslation,
-    exampleTargetTerm, hint, cloze,
-  }) => ({
-    type, front, back, example, exampleSentence, exampleTranslation,
-    exampleTargetTerm, hint, cloze,
-  }));
-  const text = JSON.stringify([{
-    name: deck.name,
-    desc: deck.desc || "",
-    direction: deck.direction === "reverse" ? "reverse" : "forward",
-    cards,
-  }], null, 2);
+  let text;
+  try {
+    text = window.LCBackup.buildDeckExport({ ...deck, cards: getDeckCards(deckId) });
+  } catch {
+    toast(t("toast.exportFailed"), { error: true });
+    return;
+  }
   const blob = new Blob([text], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

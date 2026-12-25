@@ -68,6 +68,29 @@ function multiLanguageState() {
   };
 }
 
+test("Справки и настройки генерации сохраняются в обеих языковых группах", () => {
+  const backup = loadBackup();
+  const state = multiLanguageState();
+  const settings = {
+    exampleTopics: "Города", exampleSituations: "В пути", exampleStyles: "", exampleTemperature: 0,
+    practiceTopics: "Fjell", practiceSituations: "På tur", practiceStyles: "Диалог", practiceTemperature: 1.7,
+  };
+  Object.assign(state.settings, settings);
+  for (const item of state.cards) item.info = `Справка ${item.id}\n**Пример**`;
+  const restored = backup.parse(backup.buildFullExport({ state, reviewEvents: [] }));
+  assert.equal(restored.kind, "full");
+  for (const [key, value] of Object.entries(settings)) assert.equal(restored.state.settings[key], value);
+  for (const [index, item] of state.cards.entries()) {
+    assert.equal(restored.state.cards[index].info, item.info);
+    const deck = state.decks.find(d => d.id === item.deckId);
+    const single = backup.parse(backup.buildDeckExport({ ...deck, cards: [item] }));
+    assert.equal(single.kind, "deck");
+    assert.equal(single.deck.learningLanguage, deck.learningLanguage);
+    assert.equal(single.deck.cards[0].info, item.info);
+    assert.equal(single.deck.cards[0].reps, undefined);
+  }
+});
+
 test("relearning steps and a pending relearning interval survive a full backup", () => {
   const backup = loadBackup();
   const state = multiLanguageState();
