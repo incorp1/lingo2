@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, "..");
 const source = fs.readFileSync(path.join(root, "js/scheduler.js"), "utf8");
 
 function load(cards) {
+  for (const card of cards) card.deckId ??= "d";
   const context = {
     console, structuredClone: global.structuredClone, Date, Math, Number, Object, Array, Set, Map, JSON,
     state: {

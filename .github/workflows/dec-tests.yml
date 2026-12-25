@@ -27,7 +27,14 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Штатные тесты
         if: matrix.suite == 'Основной набор'
-        run: npm test
+        shell: bash
+        run: |
+          npm test 2>&1 | tee "$RUNNER_TEMP/tests.log" || {
+            grep -E '^(not ok|✖ |  error:|  name:|  message:|  location:)' "$RUNNER_TEMP/tests.log" | head -40 | while read -r line; do
+              echo "::error::${line:0:200}"
+            done
+            exit 1
+          }
       - name: Приоритетные сценарии
         if: matrix.suite != 'Основной набор'
         env:
