@@ -160,6 +160,7 @@ function closeDialog(modal) {
   if (modal.id === "editorModal" && activeAiJob?.kind === "card-generation") {
     cancelAiJobsForContext(activeAiJob.contextId);
   }
+  if (modal.id === 'memoryModal') window.MemoryDialog?.closed();
   modal.hidden = true;
   const index = dialogStack.indexOf(modal);
   if (index !== -1) dialogStack.splice(index, 1);

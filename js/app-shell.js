@@ -341,7 +341,7 @@ function bindEvents() {
     const modal = closeTrigger.closest(".modal");
     if (modal?.id === "practiceModal") closePractice();
     else if (modal?.id === "textInputModal") settleTextInput(null);
-    else if (modal?.id === "wordInfoModal") closeDialog(modal);
+    else if (modal?.id === "wordInfoModal" || modal?.id === 'memoryModal') closeDialog(modal);
     else closeModal();
   });
   $("#confirmCancelBtn").onclick = cancelConfirmDialog;
@@ -577,10 +577,11 @@ function bindEvents() {
       else if (activeDialog.id === "duplicateModal") closeDuplicateDialog();
       else if (activeDialog.id === "textInputModal") settleTextInput(null);
       else if (activeDialog.id === "practiceModal") closePractice();
-      else if (activeDialog.id === "wordInfoModal") closeDialog(activeDialog);
+      else if (activeDialog.id === "wordInfoModal" || activeDialog.id === 'memoryModal') closeDialog(activeDialog);
       else closeModal();
       return;
     }
+    if (activeDialog?.id === 'memoryModal') return;
     // Global Ctrl/Cmd+Z = undo last review
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" &&
         !e.shiftKey && !e.target.matches("input, textarea")) {

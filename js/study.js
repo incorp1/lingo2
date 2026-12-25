@@ -256,7 +256,7 @@ function renderStudy() {
       <div class="divider"></div>
       <div class="card-example">"${exampleHTML}"</div>
     ` : ""}
-    ${session.revealed && normalizedExamples.sentence ? `<button type="button" class="btn ghost small" id="exampleTtsBtn">▶ ${escape(t('chirp.example'))}</button>` : ''}
+    <div class="memory-actions">${session.revealed && card.type !== 'cloze' && card.front && window.MemoryDialog ? `<button class="btn small ghost memory-trigger" type="button" id="memoryBtn">${escape(t(card.memory?.saved && card.memory.lang === aiTargetLangName() ? 'memory.recall' : 'memory.open'))}</button>` : ''}${session.revealed && normalizedExamples.sentence ? `<button type="button" class="btn ghost small" id="exampleTtsBtn">▶ ${escape(t('chirp.example'))}</button>` : ''}</div>
   `);
 
   if (changed) {
@@ -282,6 +282,11 @@ function renderStudy() {
     }
     updateUndoBtn();
     $("#editCurrentBtn").onclick = () => openCardEditor(card.id);
+    const memoryButton = $('#memoryBtn');
+    if (memoryButton) memoryButton.onclick = event => {
+      event.stopPropagation();
+      window.MemoryDialog.open(getCardById(card.id));
+    };
     $("#wordInfoBtn").onclick = () => openWordInfo(card);
     const wordButton = $('#ttsBtn');
     if (!wordButton.disabled) SpeechChoice.bind(wordButton, refresh => {
@@ -590,6 +595,7 @@ async function grade(g) {
     $("#streakDays").textContent = state.streak.current || 0;
     next();
     window.LCMotion?.transitionStudyCardIn();
+    window.MemoryDialog?.afterGrade();
   } catch (error) {
     if (committed) {
       console.error("Не удалось обновить экран после сохранения оценки", error);
