@@ -65,6 +65,7 @@ function bindEditorTextareaAutosize() {
     textarea.addEventListener("input", () => {
       textarea.dataset.editRevision = String((Number(textarea.dataset.editRevision) || 0) + 1);
       if (id === "edExample") editorGeneratedExample = null;
+      if (id === "edFront") updateEditorInfoBtn();
     });
     textarea.addEventListener("input", () => resizeEditorTextarea(textarea));
   });
@@ -73,7 +74,6 @@ function bindEditorTextareaAutosize() {
 function openCardEditor(cardId, preselectDeckId) {
   editingCardId = cardId;
   editorGeneratedExample = null;
-  if (typeof updateEditorInfoBtn === "function") updateEditorInfoBtn();
   const isEdit = !!cardId;
   $("#editorTitle").textContent = isEdit ? t("modal.editCard") : t("modal.newCard");
   $("#saveCardBtn").textContent = t("modal.save");
@@ -123,6 +123,7 @@ function openCardEditor(cardId, preselectDeckId) {
   const practiceOpen = !$("#practiceModal").hidden;
   const duplicateOpen = !$("#duplicateModal").hidden;
   editorModal.classList.toggle("modal-elevated", practiceOpen || duplicateOpen);
+  updateEditorInfoBtn();
   openDialog(editorModal, $("#edType").value === "cloze" ? $("#edCloze") : $("#edFront"));
   requestAnimationFrame(syncEditorTextareaHeights);
 }

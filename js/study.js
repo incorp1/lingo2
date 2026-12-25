@@ -1279,29 +1279,11 @@ function updateEditorInfoBtn() {
   const btn = $("#editorInfoBtn");
   if (!btn) return;
   const card = editingCardId ? getCardById(editingCardId) : null;
-  btn.classList.toggle("no-info", !(card && (card.info || "").trim()));
+  btn.classList.toggle("no-info", !card || editorWordChanged(card) || !String(card.info || "").trim());
 }
 
 $("#editorInfoBtn").onclick = () => {
   const card = editingCardId ? getCardById(editingCardId) : null;
-  if (!card) { toast(t("study.info.needSave")); return; }
-  updateEditorInfoBtn();
+  if (!card || editorWordChanged(card)) { toast(t("study.info.needSave")); return; }
   openWordInfo(card);
 };
-
-
-$("#editorInfoBtn").onclick = () => {
-  const card = editingCardId ? getCardById(editingCardId) : null;
-  if (!card || editorWordChanged(card)) {
-    toast(t("study.info.needSave"));
-    return;
-  }
-  openWordInfo(card);
-};
-
-function updateEditorInfoBtn() {
-  const btn = $("#editorInfoBtn");
-  if (!btn) return;
-  const card = editingCardId ? getCardById(editingCardId) : null;
-  btn.classList.toggle("has-info", !!(card && String(card.info || "").trim()));
-}

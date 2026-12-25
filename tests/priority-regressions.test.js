@@ -249,6 +249,28 @@ test('10 смена перевода сохраняет справку, смен
   assert.equal(ctx.editorWordChanged(card),false);
 });
 
+test('13 одиночный обработчик и доступная кнопка справки', () => {
+  const src=read('js/study.js');
+  assert.equal(src.split('function updateEditorInfoBtn()').length,2);
+  assert.equal(src.split('$("#editorInfoBtn").onclick').length,2);
+  const ctx=aiRuntime();
+  const card={id:'c',front:'house'};
+  ctx.getCardById=()=>card;
+  ctx.$('#edFront').value='house';
+  const button=ctx.$('#editorInfoBtn');
+  button.classList.toggle=(name,value)=>{button[name]=value};
+  load(ctx,'js/study.js','editorWordChanged','updateEditorInfoBtn');
+  ctx.updateEditorInfoBtn();
+  assert.equal(button['no-info'],true);
+  assert.ok(!button.disabled);
+  card.info='дом';
+  ctx.updateEditorInfoBtn();
+  assert.equal(button['no-info'],false);
+  ctx.$('#edFront').value='river';
+  ctx.updateEditorInfoBtn();
+  assert.equal(button['no-info'],true);
+});
+
 const validItems = ['correct', 'partial', 'incorrect'].map(verdict => ({ verdict, feedback: 'текст', model: 'ответ', grammar: { verdict: 'partial', note: 'article' } }));
 for (const [label, response, expectedScore] of [
   ['пустой объект', {}, null],
