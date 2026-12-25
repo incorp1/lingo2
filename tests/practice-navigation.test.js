@@ -22,3 +22,21 @@ test('UI-04: при смене шага сбрасываются обе обол
     assert.equal(ctx.$('#practiceHistoryList').scrollTop,150);
   }
 });
+
+test("UI-05: фокус выбирается по пригодности черновика", () => {
+  const ctx = fixture();
+  Object.assign(ctx, {state:{settings:{aiMode:"ai",aiKey:"test"}},restorePracticeDraft:()=>true,
+    practiceDeckId:()=>1,syncPracticeFormFromState(){},applyI18NSafe(){},renderPracticeHistory(){},
+    renderPracticeStory(){}, restorePracticeAnswers(){},renderPracticeFeedback(){},updatePracticeCounts(){},
+    openDialog(modal,target){ctx.focus=target;}});
+  vm.runInContext(src.slice(src.indexOf("function openPractice()"),src.indexOf("function syncPracticeFormFromState(")),ctx);
+  for(const step of ["setup","run","result"]) {
+    for(const payload of [null,{text:"abc",questions:[]}]) {
+      ctx.practiceState = {step,payload,feedback:{}};
+      ctx.openPractice();
+      const reading = payload && step !== "setup";
+      assert.equal(ctx.focus,ctx.$(reading ? "#practiceModal .modal-head [data-close]" : "#practiceDays"));
+      assert.equal(ctx.$("#practiceSetup").hidden,!!reading);
+    }
+  }
+});

@@ -754,7 +754,12 @@ function openPractice() {
     practiceState.deckId = practiceDeckId();
     syncPracticeFormFromState();
     applyI18NSafe($("#practiceModal"));
-    openDialog($("#practiceModal"), $("#practiceDays"));
+    const reading = practiceState.payload && (
+      (practiceState.step === "run" && practiceState.payload.text) ||
+      (practiceState.step === "result" && practiceState.feedback)
+    );
+    const focus = reading ? $("#practiceModal .modal-head [data-close]") : $("#practiceDays");
+    openDialog($("#practiceModal"), focus);
     renderPracticeHistory();
 
     const step = practiceState.step || "setup";
