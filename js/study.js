@@ -214,6 +214,7 @@ function renderStudy() {
     : [normalizedExamples.sentence, normalizedExamples.translation].filter(Boolean);
   exampleHTML = answerExampleLines.map(escape).join("<br>");
 
+  const infoVisibility = card.type === "cloze" && !String(card.info || "").trim() ? " hidden" : "";
   const cardKey = `card:${card.id}:${session.revealed ? 1 : 0}:${cardFront}:${cardMode}:${window.I18N_LANG || state.settings.language || ""}:${card.updatedAt || card.lastReview || card.createdAt || 0}`;
   const changed = patchStudyStage(stage, cardKey, `
     <div class="card-stage-tools">
@@ -235,7 +236,7 @@ function renderStudy() {
           <path class="tool-wave tool-wave-2" d="M18.5 5.5a9 9 0 0 1 0 13"/>
         </svg>
       </button>
-      <button class="edit-link info-link" id="wordInfoBtn"${session.revealed ? "" : " disabled"}${card.type === "cloze" && !String(card.info || "").trim() ? " hidden" : ""} title="${escape(t("study.info.button"))}" aria-label="${escape(t("study.info.button"))}">
+      <button class="edit-link info-link" id="wordInfoBtn"${session.revealed ? "" : " disabled"}${infoVisibility} title="${escape(t("study.info.button"))}" aria-label="${escape(t("study.info.button"))}">
         <svg class="tool-info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.8" r=".6" fill="currentColor"/></svg>
       </button>
       </div>
