@@ -309,6 +309,7 @@ window.I18N.en = {
     "duplicate.suffix": " already exist in this deck.",
     "duplicate.edit": "Edit the card “{word}”",
     "duplicate.untitled": "Untitled",
+    "modal.close": "Close",
     "duplicate.close": "Close",
     "duplicate.ok": "OK",
 

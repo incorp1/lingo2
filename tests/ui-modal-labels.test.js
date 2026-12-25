@@ -19,3 +19,28 @@ test('UI-07: метки редактора колоды и массового в
   }
   await win.happyDOM.close();
 });
+
+test("UI-08: закрытие семи диалогов при смене языка на месте", async () => {
+  const {Window} = await import("happy-dom");
+  const win = new Window();
+  const document = win.document;
+  const vm = require("node:vm");
+  const ctx = vm.createContext({window:win,document});
+  for (const file of ["runtime",...languages]) {
+    vm.runInContext(fs.readFileSync(`i18n/${file}.js`,"utf8"),ctx);
+  }
+  document.body.innerHTML = html.slice(html.indexOf("<div class=\"modal text-input-modal"),html.indexOf("<div class=\"add-card-menu deck-action-menu"));
+  const buttons = document.querySelectorAll("button.icon-btn[data-close],button.icon-btn[data-confirm-cancel]");
+  assert.equal(buttons.length,7);
+  const names = {ru:"Закрыть",uk:"Закрити",en:"Close"};
+  for(const lang of [...languages,"ru"]) {
+    win.I18N_LANG = lang;
+    win.applyI18N(document);
+    for(const button of buttons) {
+      assert.equal(button.getAttribute("aria-label"),names[lang]);
+      if(button.id!=="textInputClose") assert.equal(button.title,names[lang]);
+      assert.ok(button.querySelector("svg") || button.textContent.trim()==="×");
+    }
+  }
+  await win.happyDOM.close();
+});

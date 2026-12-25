@@ -7,24 +7,24 @@
 <title>Lingo Cards — Spaced Repetition</title>
 <meta name="theme-color" content="#C96442" />
 <meta name="description" content="Spaced repetition for language learning" />
-<script src="theme-init.js?v=3.20.164"></script>
+<script src="theme-init.js?v=3.20.165"></script>
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <link rel="apple-touch-icon" href="icon-192.png" />
-<link rel="stylesheet" href="css/base.css?v=3.20.164" />
-<link rel="stylesheet" href="css/study.css?v=3.20.164" />
-<link rel="stylesheet" href="css/decks.css?v=3.20.164" />
-<link rel="stylesheet" href="css/stats-settings.css?v=3.20.164" />
-<link rel="stylesheet" href="css/mobile.css?v=3.20.164" />
-<link rel="stylesheet" href="css/features.css?v=3.20.164" />
-<link rel="stylesheet" href="css/polish.css?v=3.20.164" />
-<link rel="stylesheet" href="css/edge-menu.css?v=3.20.164" />
-<link rel="stylesheet" href="css/settings-responsive.css?v=3.20.164" />
-<link rel="stylesheet" href="css/settings-polish.css?v=3.20.164" />
-<link rel="stylesheet" href="css/deck-browser-vA.css?v=3.20.164" />
-<link rel="stylesheet" href="css/card-editor.css?v=3.20.164" />
-<link rel="stylesheet" href="css/motion.css?v=3.20.164" />
-<link rel="stylesheet" href="css/choices.css?v=3.20.164" />
+<link rel="stylesheet" href="css/base.css?v=3.20.165" />
+<link rel="stylesheet" href="css/study.css?v=3.20.165" />
+<link rel="stylesheet" href="css/decks.css?v=3.20.165" />
+<link rel="stylesheet" href="css/stats-settings.css?v=3.20.165" />
+<link rel="stylesheet" href="css/mobile.css?v=3.20.165" />
+<link rel="stylesheet" href="css/features.css?v=3.20.165" />
+<link rel="stylesheet" href="css/polish.css?v=3.20.165" />
+<link rel="stylesheet" href="css/edge-menu.css?v=3.20.165" />
+<link rel="stylesheet" href="css/settings-responsive.css?v=3.20.165" />
+<link rel="stylesheet" href="css/settings-polish.css?v=3.20.165" />
+<link rel="stylesheet" href="css/deck-browser-vA.css?v=3.20.165" />
+<link rel="stylesheet" href="css/card-editor.css?v=3.20.165" />
+<link rel="stylesheet" href="css/motion.css?v=3.20.165" />
+<link rel="stylesheet" href="css/choices.css?v=3.20.165" />
 </head>
 <body>
   <div id="speechLoading" class="speech-loading" role="status" hidden></div>
@@ -309,7 +309,7 @@
             <span data-i18n="settings.back">Назад</span>
           </button>
           <div class="app-build-meta" id="appBuildMeta" aria-label="Application version">
-            <span class="app-build-version">v3.20.164</span>
+            <span class="app-build-version">v3.20.165</span>
             <time datetime="2026-07-19T17:00:00+03:00">19.07.2026 17:00</time>
           </div>
         </div>
@@ -1079,7 +1079,7 @@ FSRS — современный умный режим: он подстраива
       <form class="modal-card compact-modal-card" id="textInputForm">
         <header class="modal-header">
           <h2 id="textInputTitle"></h2>
-          <button class="icon-btn" id="textInputClose" type="button" data-close aria-label="Close">×</button>
+          <button class="icon-btn" id="textInputClose" type="button" data-close data-i18n-aria-label="modal.close" aria-label="Close">×</button>
         </header>
         <div class="modal-body">
           <p class="confirm-message" id="textInputMessage" hidden></p>
@@ -1098,7 +1098,7 @@ FSRS — современный умный режим: он подстраива
       <div class="modal-panel confirm-panel">
         <div class="modal-head">
           <h2 id="confirmTitle">Confirm action</h2>
-          <button class="icon-btn" type="button" data-confirm-cancel aria-label="Close" title="Close">&times;</button>
+          <button class="icon-btn" type="button" data-confirm-cancel data-i18n-aria-label="modal.close" aria-label="Close" data-i18n-title="modal.close" title="Close">&times;</button>
         </div>
         <div class="modal-body confirm-body">
           <p class="confirm-message" id="confirmMessage"></p>
@@ -1143,7 +1143,7 @@ FSRS — современный умный режим: он подстраива
             <h2 id="editorTitle" data-i18n="modal.newCard">New card</h2>
             <p id="editorDeckName" aria-live="polite"></p>
           </div>
-          <button class="icon-btn" data-close aria-label="Close" title="Close">
+          <button class="icon-btn" data-close data-i18n-aria-label="modal.close" aria-label="Close" data-i18n-title="modal.close" title="Close">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </header>
@@ -1210,7 +1210,7 @@ FSRS — современный умный режим: он подстраива
         <div class="sheet-grabber" aria-hidden="true"><span></span></div>
         <header class="modal-head">
           <h2 id="deckModalTitle" data-i18n="modal.newDeck">New deck</h2>
-          <button class="icon-btn" data-close aria-label="Close" title="Close">
+          <button class="icon-btn" data-close data-i18n-aria-label="modal.close" aria-label="Close" data-i18n-title="modal.close" title="Close">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </header>
@@ -1238,7 +1238,7 @@ FSRS — современный умный режим: он подстраива
           <div>
             <div class="modal-title" id="bulkModalTitle" data-i18n="bulk.title">Add cards from a list</div>
           </div>
-          <button class="icon-btn" data-close aria-label="Close" title="Close">
+          <button class="icon-btn" data-close data-i18n-aria-label="modal.close" aria-label="Close" data-i18n-title="modal.close" title="Close">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </header>
@@ -1293,7 +1293,7 @@ FSRS — современный умный режим: он подстраива
             <button class="icon-btn" id="wordInfoRefreshBtn" type="button" data-i18n-title="study.info.regenerate" data-i18n-aria-label="study.info.regenerate" title="Refresh info" aria-label="Refresh info" hidden>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M20 9a8 8 0 0 0-13.7-3L4 10"/><path d="M4 15a8 8 0 0 0 13.7 3L20 14"/></svg>
             </button>
-            <button class="icon-btn" data-close aria-label="Close" title="Close">
+            <button class="icon-btn" data-close data-i18n-aria-label="modal.close" aria-label="Close" data-i18n-title="modal.close" title="Close">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
           </div>
@@ -1315,7 +1315,7 @@ FSRS — современный умный режим: он подстраива
             <div class="modal-title" id="practiceModalTitle" data-i18n="practice.title">Reading practice</div>
             <div class="practice-sub" data-i18n="practice.subtitle">A short story built from your words — then answer a few questions.</div>
           </div>
-          <button class="icon-btn" data-close aria-label="Close" title="Close">
+          <button class="icon-btn" data-close data-i18n-aria-label="modal.close" aria-label="Close" data-i18n-title="modal.close" title="Close">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"/></svg>
           </button>
         </header>
@@ -1483,36 +1483,36 @@ FSRS — современный умный режим: он подстраива
       <div class="update-overlay-text" data-i18n="pwa.updating">Updating the app…</div>
     </div>
 
-    <script src="languages.js?v=3.20.164"></script>
-    <script src="storage.js?v=3.20.164"></script>
-    <script src="fsrs.js?v=3.20.164"></script>
-    <script src="ai.js?v=3.20.164"></script>
-    <script src="seed.js?v=3.20.164"></script>
-    <script src="i18n/uk.js?v=3.20.164"></script>
-    <script src="i18n/ru.js?v=3.20.164"></script>
-    <script src="i18n/en.js?v=3.20.164"></script>
-    <script src="i18n/runtime.js?v=3.20.164"></script>
-    <script src="tooltips.js?v=3.20.164"></script>
-    <script src="backup.js?v=3.20.164"></script>
-    <script src="js/state.js?v=3.20.164"></script>
-    <script src="js/scheduler.js?v=3.20.164"></script>
-    <script src="js/ui.js?v=3.20.164"></script>
-    <script src="js/study.js?v=3.20.164"></script>
-    <script src="js/decks.js?v=3.20.164"></script>
-    <script src="js/stats.js?v=3.20.164"></script>
-    <script src="js/chirp-archive.js?v=3.20.164"></script>
-    <script src="js/chirp.js?v=3.20.164"></script>
-    <script src="js/speech-choice.js?v=3.20.164"></script>
-    <script src="js/practice-reader.js?v=3.20.164"></script>
-    <script src="js/settings.js?v=3.20.164"></script>
-    <script src="js/ai-practice.js?v=3.20.164"></script>
-    <script src="js/cards.js?v=3.20.164"></script>
-    <script src="js/import-export.js?v=3.20.164"></script>
-    <script src="js/selection.js?v=3.20.164"></script>
-    <script src="js/choices.js?v=3.20.164"></script>
-    <script src="js/edge-menu.js?v=3.20.164"></script>
-    <script src="js/motion.js?v=3.20.164"></script>
-    <script src="js/learning-language.js?v=3.20.164"></script>
-    <script src="js/app-shell.js?v=3.20.164"></script>
+    <script src="languages.js?v=3.20.165"></script>
+    <script src="storage.js?v=3.20.165"></script>
+    <script src="fsrs.js?v=3.20.165"></script>
+    <script src="ai.js?v=3.20.165"></script>
+    <script src="seed.js?v=3.20.165"></script>
+    <script src="i18n/uk.js?v=3.20.165"></script>
+    <script src="i18n/ru.js?v=3.20.165"></script>
+    <script src="i18n/en.js?v=3.20.165"></script>
+    <script src="i18n/runtime.js?v=3.20.165"></script>
+    <script src="tooltips.js?v=3.20.165"></script>
+    <script src="backup.js?v=3.20.165"></script>
+    <script src="js/state.js?v=3.20.165"></script>
+    <script src="js/scheduler.js?v=3.20.165"></script>
+    <script src="js/ui.js?v=3.20.165"></script>
+    <script src="js/study.js?v=3.20.165"></script>
+    <script src="js/decks.js?v=3.20.165"></script>
+    <script src="js/stats.js?v=3.20.165"></script>
+    <script src="js/chirp-archive.js?v=3.20.165"></script>
+    <script src="js/chirp.js?v=3.20.165"></script>
+    <script src="js/speech-choice.js?v=3.20.165"></script>
+    <script src="js/practice-reader.js?v=3.20.165"></script>
+    <script src="js/settings.js?v=3.20.165"></script>
+    <script src="js/ai-practice.js?v=3.20.165"></script>
+    <script src="js/cards.js?v=3.20.165"></script>
+    <script src="js/import-export.js?v=3.20.165"></script>
+    <script src="js/selection.js?v=3.20.165"></script>
+    <script src="js/choices.js?v=3.20.165"></script>
+    <script src="js/edge-menu.js?v=3.20.165"></script>
+    <script src="js/motion.js?v=3.20.165"></script>
+    <script src="js/learning-language.js?v=3.20.165"></script>
+    <script src="js/app-shell.js?v=3.20.165"></script>
 </body>
 </html>

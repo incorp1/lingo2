@@ -370,6 +370,7 @@ window.I18N.uk = {
     "duplicate.suffix": " вже є в цій колоді.",
     "duplicate.edit": "Редагувати картку «{word}»",
     "duplicate.untitled": "Без назви",
+    "modal.close": "Закрити",
     "duplicate.close": "Закрити",
     "duplicate.ok": "OK",
 

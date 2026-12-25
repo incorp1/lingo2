@@ -308,6 +308,7 @@ window.I18N.ru = {
     "duplicate.suffix": " уже есть в этой колоде.",
     "duplicate.edit": "Редактировать карточку «{word}»",
     "duplicate.untitled": "Без названия",
+    "modal.close": "Закрыть",
     "duplicate.close": "Закрыть",
     "duplicate.ok": "OK",
 
