@@ -603,7 +603,8 @@ async function grade(g) {
 
   const previousState = structuredClone(state);
   const previousSession = structuredClone(session);
-  const previousUndoLength = undoStack.length;
+  const previousUndo = undoStack.slice();
+  let committed = false;
   gradeSaving = true;
   try {
     const variantResult = advanceStudyCardVariant(g);
@@ -613,6 +614,7 @@ async function grade(g) {
       markMetaDirty();
       saveCurrentStudyCycle();
       await saveAndFlush();
+      committed = true;
       await window.LCMotion?.transitionStudyCardOut();
       deferCurrentStudyCardVariant();
       next();
@@ -628,16 +630,22 @@ async function grade(g) {
     scheduleAnswer(card, variantResult.grade);
     updateStreak(false, false);
     await saveAndFlush();
+    committed = true;
     await window.LCMotion?.transitionStudyCardOut();
     $("#streakDays").textContent = state.streak.current || 0;
     next();
     window.LCMotion?.transitionStudyCardIn();
   } catch (error) {
+    if (committed) {
+      console.error("Не удалось обновить экран после сохранения оценки", error);
+      startSession(previousSession.deckId, { resume: true });
+      return;
+    }
     window.LCStorage.discardAppState?.();
     state = previousState;
     session = previousSession;
     rebuildEntityIndexes();
-    undoStack.length = previousUndoLength;
+    undoStack = previousUndo;
     reportSaveError(error);
     renderActiveView({ includeSelectors: true });
     toast(t("toast.saveFailed"), { error: true });

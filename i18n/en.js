@@ -328,7 +328,7 @@ window.I18N.en = {
     "toast.importInvalidData": "The selected file is not a valid backup",
     "toast.recovered": "Previous data restored",
     "toast.recoveryExpired": "The recovery period has expired",
-    "toast.saveFailed": "Changes could not be saved. They are still queued — please try again.",
+    "toast.saveFailed": "Changes could not be saved. Check your data and try again.",
     "pwa.updateAvailable": "Update available",
     "pwa.updateHint": "Restart to install the new version",
     "pwa.restart": "Restart",

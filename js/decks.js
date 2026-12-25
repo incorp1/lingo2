@@ -774,9 +774,13 @@ async function undoBulkCardChanges(snapshots, operation) {
 }
 
 async function bulkMoveTo(deckId) {
-  const snapshots = snapshotSelectedCards();
+  const snapshots = snapshotSelectedCards().filter(item => item.card.deckId !== deckId);
   if (!snapshots.length) return;
-  const moved = await mutateAndFlush(() => moveCardsToDeck(new Set(snapshots.map(snapshot => snapshot.id)), deckId));
+  let moved = 0;
+  const ok = await mutateAndFlush(() => {
+    moved = moveCardsToDeck(new Set(snapshots.map(snapshot => snapshot.id)), deckId);
+  });
+  if (!ok) { toast(t("toast.saveFailed"), { error: true }); return; }
   if (!moved) return;
   clearBulkSelection();
   renderBrowse();

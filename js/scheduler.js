@@ -8,6 +8,7 @@ function pushUndo(card) {
   const dk = todayKey();
   const entry = {
     cardId: card.id,
+    sessionDeckId: session?.deckId ?? null,
     cardSnapshot: JSON.parse(JSON.stringify(card)),
     historyKey: dk,
     historySnapshot: state.history[dk] ? JSON.parse(JSON.stringify(state.history[dk])) : null,
@@ -38,21 +39,27 @@ function pushUndo(card) {
 
 function undo() {
   if (undoStack.length === 0) { toast(t("study.noUndo")); return; }
-  const entry = undoStack.pop();
-  let card = getCardById(entry.cardId);
-  if (card) {
+  if (typeof gradeSaving !== "undefined" && gradeSaving) return;
+  const entry = undoStack[undoStack.length - 1];
+  const card = getCardById(entry.cardId);
+  // Не пропускаем устаревшую запись: более ранний снимок затёр бы историю дня.
+  if (!card || card.deckId !== entry.cardSnapshot.deckId || !session ||
+      (session.deckId ?? null) !== entry.sessionDeckId ||
+      (session.deckId && card.deckId !== session.deckId) ||
+      (typeof getDeckById === "function" && !getDeckById(card.deckId))) {
+    undoStack.length = 0;
+    updateUndoBtn();
+    toast(t("study.noUndo"));
+    return;
+  }
+  undoStack.pop();
+  {
     // Отменяем оценку, но не последующие правки содержимого и справки.
     for (const key of ["state", "suspendedFrom", "step", "ease", "interval", "relearnInterval",
       "due", "reps", "lapses", "lastReview", "fsrs", "difficultyCache"]) {
       if (key in entry.cardSnapshot) card[key] = entry.cardSnapshot[key];
       else delete card[key];
     }
-  } else {
-    card = entry.cardSnapshot;
-    state.cards.push(card);
-    cardById.set(card.id, card);
-    if (!cardsByDeck.has(card.deckId)) cardsByDeck.set(card.deckId, []);
-    cardsByDeck.get(card.deckId).push(card);
   }
   markCardDirty(card);
   // Analysis fix #4: drop the recorded review event so the journal matches
@@ -84,12 +91,19 @@ function undo() {
   // Put the card back to the front of the active queue and show it answered.
   if (session) {
     compactStudyQueue(true);
-    session.queue.splice(session.queueHead || 0, 0, {
-      id: entry.cardId,
-      variantState: entry.sessionVariantState || undefined,
-    });
-    session.queuedIds?.add(entry.cardId);
+    // Текущая карточка уже извлечена из очереди. Возвращаем её, а не отменённую.
+    session.queue = session.queue.filter(item => item.id !== entry.cardId);
+    session.queuedIds?.delete(entry.cardId);
+    const displaced = session.currentId;
+    if (displaced && displaced !== entry.cardId && getCardById(displaced) && !session.queuedIds?.has(displaced)) {
+      session.queue.unshift({ id: displaced, variantState: {
+        variants: session.currentCardVariants || [], index: session.currentCardVariantIndex || 0,
+        grades: session.currentCardGrades || [],
+      } });
+      session.queuedIds?.add(displaced);
+    }
     session.currentId = entry.cardId;
+    state.studyResume = { deckId: session.deckId ?? null, currentId: entry.cardId };
     if (entry.sessionVariantState) {
       restoreStudyCardVariant({ id: entry.cardId, variantState: entry.sessionVariantState });
     } else {
