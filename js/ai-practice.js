@@ -349,7 +349,7 @@ const PRACTICE_LEVELS = {
     length: "130–180 words",
   },
   B1: {
-    label: "CEFR B1 intermediate: clear standard English, varied everyday vocabulary, connected paragraphs, and some inference",
+    label: "CEFR B1 intermediate: clear standard language, varied everyday vocabulary, connected paragraphs, and some inference",
     length: "170–230 words",
   },
   B2: {
