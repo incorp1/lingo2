@@ -20,7 +20,7 @@ test('UI-07: метки редактора колоды и массового в
   await win.happyDOM.close();
 });
 
-test("UI-08: закрытие семи диалогов при смене языка на месте", async () => {
+test("UI-08: закрытие восьми диалогов при смене языка на месте", async () => {
   const {Window} = await import("happy-dom");
   const win = new Window();
   const document = win.document;
@@ -31,7 +31,8 @@ test("UI-08: закрытие семи диалогов при смене язы
   }
   document.body.innerHTML = html.slice(html.indexOf("<div class=\"modal text-input-modal"),html.indexOf("<div class=\"add-card-menu deck-action-menu"));
   const buttons = document.querySelectorAll("button.icon-btn[data-close],button.icon-btn[data-confirm-cancel]");
-  assert.equal(buttons.length,7);
+  assert.equal(buttons.length,8);
+  assert.ok([...buttons].some(button=>button.id==='memoryClose'));
   const names = {ru:"Закрыть",uk:"Закрити",en:"Close"};
   for(const lang of [...languages,"ru"]) {
     win.I18N_LANG = lang;
