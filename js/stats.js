@@ -118,7 +118,7 @@ function updateSwapBtnTitle() {
 }
 
 /* ----- Service worker ----- */
-const SERVICE_WORKER_URL = "sw.js?v=3.20.132";
+const SERVICE_WORKER_URL = "sw.js?v=3.20.133";
 let swRegistration = null;
 let swRefreshing = false;
 let swUpdateApplying = false;
@@ -359,11 +359,12 @@ function friendlyWhen(ms) {
 // Soonest future due time among non-new, non-suspended cards (optionally in one deck)
 function nextDueAt(deckId) {
   const now = Date.now();
+  const include = state.settings.studyQueue || { learning: true, review: true };
   let min = null;
   for (const c of activeCards(deckId)) {
     if (c.state === "suspended" || c.state === "new") continue;
     if (deckId && c.deckId !== deckId) continue;
-    if (c.due <= now) continue;
+    if (!include[c.state] || !Number.isFinite(c.due) || c.due <= now) continue;
     if (min === null || c.due < min) min = c.due;
   }
   return min;

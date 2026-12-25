@@ -21,6 +21,25 @@ test('Отмена не воскрешает удалённое и не подм
   }
 });
 
+test('08 экран и таймер учитывают фильтры и колоду', () => {
+  const cards = [{state:'learning', deckId:'a', due:61000}, {state:'review', deckId:'a', due:3601000},
+    {state:'review', deckId:'b', due:2000}];
+  const studyQueue = {learning:false,review:true};
+  const ctx = vm.createContext({state:{activeDeckId:'a',settings:{studyQueue}}, Date:{now:()=>1000},
+    activeCards:()=>cards, nextDueTimer:null,isStudyViewActive:()=>true,setTimeout:()=>1,clearTimeout(){} });
+  for (const [f, name] of [['stats.js','nextDueAt'],['state.js','scheduleNextDueRefresh']]) {
+    vm.runInContext(read(f).match(new RegExp('^function '+name+'[^]*?\\n}', 'm'))[0],ctx);
+  }
+  assert.equal(ctx.nextDueAt('a'),3601000);
+  ctx.scheduleNextDueRefresh();
+  assert.equal(ctx.nextDueTimer,1);
+  studyQueue.review=false;
+  ctx.scheduleNextDueRefresh();
+  assert.equal(ctx.nextDueTimer,null);
+  studyQueue.learning=true;
+  assert.equal(ctx.nextDueAt('a'),61000);
+});
+
 test('Счётчик переноса исключает карточки из целевой колоды', async () => {
   const src = read('decks.js');
   let count;
