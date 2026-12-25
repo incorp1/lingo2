@@ -34,6 +34,16 @@
     return Array.from(LEARNING_LANGUAGES);
   }
 
+  const MAX_BACKUP_CHARS = 100 * 1024 * 1024;
+
+  function serializeBackup(payload) {
+    // Большой файл можно сохранить компактно, не отбрасывая записи.
+    let text = JSON.stringify(payload, null, 2);
+    if (text.length > MAX_BACKUP_CHARS) text = JSON.stringify(payload);
+    if (text.length > MAX_BACKUP_CHARS) throw new RangeError("backup.tooLarge");
+    return text;
+  }
+
   const LIMITS = {
     decks: 10000,
     cards: 500000,
@@ -481,13 +491,13 @@
   function buildDeckExport(rawDeck) {
     const deck = sanitizeDeckContent(rawDeck);
     if (!deck) throw new TypeError("Invalid deck");
-    return JSON.stringify({
+    return serializeBackup({
       app: CONFIG.app,
       format: CONFIG.format,
       kind: "deck",
       exportedAt: new Date().toISOString(),
       deck,
-    }, null, 2);
+    });
   }
 
   function sanitizeLegacyDecks(rawDecks) {
@@ -501,16 +511,15 @@
 
   function sanitizeReviewEvents(raw, state) {
     if (!Array.isArray(raw)) return [];
-    const cardIds = new Set(state.cards.map(card => card.id));
-    const deckIds = new Set(state.decks.map(deck => deck.id));
+    const currentDeck = new Map(state.cards.map(card => [card.id, card.deckId]));
     const used = new Set();
-    return raw.slice(0, 200000).map(event => {
+    return raw.map(event => {
       if (!isRecord(event)) return null;
       const id = cleanId(event.id);
       const cardId = cleanId(event.cardId);
-      const deckId = cleanId(event.deckId);
+      const deckId = currentDeck.get(cardId);
       const grade = finiteNumber(event.grade, -1, 0, 3, true);
-      if (!id || used.has(id) || !cardIds.has(cardId) || !deckIds.has(deckId) || grade < 0) return null;
+      if (!id || used.has(id) || !deckId || grade < 0) return null;
       used.add(id);
       return {
         id, cardId, deckId, grade,
@@ -594,7 +603,9 @@
       reviewEvents: sanitizeReviewEvents(snapshot.reviewEvents, state),
       practiceDraft: state.practiceDraft,
     };
-    const text = JSON.stringify(payload, null, 2);
+    const error = validateFormat3(payload);
+    if (error) throw new TypeError(`backup.invalid: ${error.detail}`);
+    const text = serializeBackup(payload);
     const secret = typeof snapshot.state.settings?.aiKey === "string" ? snapshot.state.settings.aiKey : "";
     if (!includeSecrets && secret && text.includes(secret)) throw new Error("Secret leaked into backup");
     return text;
@@ -666,7 +677,23 @@
         || Object.values(value).some(n => !Number.isSafeInteger(n) || n < 0))) return fail(`languageProfiles.${code}.history`);
       if (!isRecord(profile.streak) || !Number.isSafeInteger(profile.streak.current) || profile.streak.current < 0
         || (profile.streak.lastDay != null && !/^\d{4}-\d{2}-\d{2}$/.test(profile.streak.lastDay))) return fail(`languageProfiles.${code}.streak`);
-      if (profile.studyResume != null && !referencesValid(profile.studyResume, code)) return fail(`languageProfiles.${code}.studyResume`);
+      // У старых копий может остаться позиция до переноса или удаления.
+      // Сбрасываем только навигацию, но не принимаем чужой языковой профиль.
+      const resume = profile.studyResume;
+      if (resume != null) {
+        if (!isRecord(resume) || (resume.learningLanguage != null && resume.learningLanguage !== code)
+          || (resume.deckId != null && typeof resume.deckId !== "string")
+          || (resume.currentId != null && typeof resume.currentId !== "string")
+          || (decks.has(resume.deckId) && !deckIn(resume.deckId, code))
+          || (cards.has(resume.currentId) && !cardIn(resume.currentId, code))) {
+          return fail(`languageProfiles.${code}.studyResume`);
+        }
+        if (!optionalDeck(resume.deckId, code) || (resume.currentId != null &&
+            (!cards.has(resume.currentId) || (resume.deckId && cards.get(resume.currentId).deckId !== resume.deckId)))) {
+          profile.studyResume = null;
+          if (state.activeLearningLanguage === code) state.studyResume = null;
+        } else if (!referencesValid(resume, code)) return fail(`languageProfiles.${code}.studyResume`);
+      }
       const draft = profile.practiceDraft;
       if (draft != null) {
         if (!referencesValid(draft, code)
@@ -691,12 +718,13 @@
       }
     }
     if (data.reviewEvents != null) {
-      if (!Array.isArray(data.reviewEvents) || data.reviewEvents.length > 200000) return fail("reviewEvents");
+      if (!Array.isArray(data.reviewEvents)) return fail("reviewEvents");
       const used = new Set();
       for (const event of data.reviewEvents) {
         if (!isRecord(event) || !cleanId(event.id) || cleanId(event.id) !== event.id || used.has(event.id)
-          || !cards.has(event.cardId) || cards.get(event.cardId).deckId !== event.deckId
-          || (event.learningLanguage != null && !deckIn(event.deckId, event.learningLanguage))
+          || !cards.has(event.cardId) || !cleanId(event.deckId)
+          || (decks.has(event.deckId) && !deckIn(event.deckId, decks.get(cards.get(event.cardId).deckId).learningLanguage))
+          || (event.learningLanguage != null && !cardIn(event.cardId, event.learningLanguage))
           || !Number.isInteger(event.grade) || event.grade < 0 || event.grade > 3) return fail("reviewEvents");
         used.add(event.id);
       }
@@ -708,7 +736,8 @@
   }
 
   function parse(text, options = {}) {
-    if (typeof text !== "string" || text.length > 100 * 1024 * 1024) return { kind: "error", reason: "invalid-data" };
+    if (typeof text !== "string") return { kind: "error", reason: "invalid-data" };
+    if (text.length > MAX_BACKUP_CHARS) return { kind: "error", reason: "too-large" };
     let data;
     try { data = JSON.parse(text); }
     catch (_) { return { kind: "error", reason: "invalid-data" }; }

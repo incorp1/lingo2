@@ -881,6 +881,13 @@ function syncActiveLanguageProfile(target = state) {
   profile.streak = target.streak || { current: 0, lastDay: null };
   profile.sessionReviewedIds = Array.isArray(target.sessionReviewedIds) ? target.sessionReviewedIds : [];
   profile.practiceDraft = target.practiceDraft ?? null;
+  const resume = target.studyResume;
+  if (target === state && resume && ((resume.deckId && !deckById.has(resume.deckId)) ||
+      (resume.currentId && (!cardById.has(resume.currentId) ||
+        (resume.deckId && cardById.get(resume.currentId).deckId !== resume.deckId))))) {
+    target.studyResume = null;
+    markMetaDirty();
+  }
   profile.studyResume = target.studyResume ?? null;
   return profile;
 }

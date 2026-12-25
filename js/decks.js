@@ -76,8 +76,8 @@ function exportDeck(deckId) {
   let text;
   try {
     text = window.LCBackup.buildDeckExport({ ...deck, cards: getDeckCards(deckId) });
-  } catch {
-    toast(t("toast.exportFailed"), { error: true });
+  } catch (error) {
+    toast(t(error?.message === "backup.tooLarge" ? "backup.tooLarge" : "toast.exportFailed"), { error: true });
     return;
   }
   const blob = new Blob([text], { type: "application/json" });

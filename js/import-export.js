@@ -337,7 +337,7 @@ async function exportData() {
     await confirmBackupSaved(filename);
   } catch (error) {
     console.error("Backup export failed:", error);
-    toast(t("toast.exportFailed"), { error: true });
+    toast(t(error?.message === "backup.tooLarge" ? "backup.tooLarge" : "toast.exportFailed"), { error: true });
   }
 }
 
@@ -367,11 +367,12 @@ async function shareExportData() {
     await confirmBackupSaved(filename);
   } catch (error) {
     console.error("Backup sharing failed:", error);
-    toast(t("toast.shareFailed"), { error: true });
+    toast(t(error?.message === "backup.tooLarge" ? "backup.tooLarge" : "toast.shareFailed"), { error: true });
   }
 }
 
 function importErrorMessage(reason, expectedKind) {
+  if (reason === "too-large") return t("backup.tooLarge");
   if (reason === "unsupported-version") return t("toast.importUnsupportedVersion");
   if (reason === "wrong-kind") {
     return expectedKind === "full"

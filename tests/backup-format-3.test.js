@@ -257,6 +257,23 @@ test("unsupported and malformed payloads are rejected without data loss", () => 
   })).reason, "invalid-data");
 });
 
+test('Старая позиция не мешает восстановить историю перенесённой карточки', () => {
+  const backup = loadBackup();
+  const state = multiLanguageState();
+  state.languageProfiles.en.studyResume = { deckId: 'removed', currentId: 'card-en' };
+  const event = { id: 'event', cardId: 'card-en', deckId: 'removed', grade: 2, at: 100 };
+  const text = backup.buildFullExport({ state, reviewEvents: [event] });
+  const payload = JSON.parse(text);
+  assert.equal(payload.state.languageProfiles.en.studyResume, null);
+  assert.equal(payload.reviewEvents[0].deckId, 'deck-en');
+  payload.state.languageProfiles.en.studyResume = { deckId: 'deck-en', currentId: 'deleted' };
+  payload.reviewEvents[0].deckId = 'removed';
+  const restored = backup.parse(JSON.stringify(payload));
+  assert.equal(restored.kind, 'full');
+  assert.equal(restored.state.languageProfiles.en.studyResume, null);
+  assert.equal(restored.reviewEvents[0].deckId, 'deck-en');
+});
+
 test("quick backup and share use the same format 3 payload", () => {
   const backup = loadBackup();
   const state = multiLanguageState();

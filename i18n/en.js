@@ -161,6 +161,7 @@ window.I18N.en = {
     "settings.backup.sizeUnavailable": "Size estimate unavailable",
     "settings.backup.last": "Last confirmed backup: {date}",
     "settings.backup.never": "No confirmed backups yet",
+    "backup.tooLarge": "File exceeds the 104,857,600-character restore limit. Your data is unchanged.",
     "backup.savedTitle": "Was the backup saved?",
     "backup.savedCheck": "Check that the backup was saved or delivered. If unsure, cancel to leave the date unchanged.",
     "backup.savedYes": "Yes, confirm",
