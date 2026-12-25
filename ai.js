@@ -229,14 +229,14 @@ STRICT RULES:
 - "exampleTargetTerm" MUST be the exact word or phrase as it appears in "exampleTranslation" that corresponds to the vocabulary word "${word}". Preserve its exact spelling and capitalization from the translated sentence. It must not be a definition or a list of alternatives.
 
 Return ONLY JSON with these exact keys (use empty string/array if truly not applicable):
-{
-  "translation": "natural translation into ${targetLang}, comma-separate variants",
-  "ipa":         "IPA transcription of the ${sourceLang || "English"} word as pronounced in ${sourceLang || "English"}, wrapped in slashes (e.g. /ˈwɜːrd/). NEVER give an English reading of a non-English word.",
-  "example":     "ONE natural example sentence using \"${word}\", in ${sourceLang || "English"}",
-  "exampleTranslation": "the example sentence translated into ${targetLang}",
-  "exampleTargetTerm": "the exact translated word or phrase in exampleTranslation corresponding to ${word}",
-  "synonyms":    ["2-4 synonyms in ${sourceLang || "English"}"]
-}`;
+${JSON.stringify({
+    translation: `natural translation into ${targetLang}, comma-separate variants`,
+    ipa: `IPA transcription of the ${sourceLang || "English"} word as pronounced in ${sourceLang || "English"}, wrapped in slashes (e.g. /ˈwɜːrd/). NEVER give an English reading of a non-English word.`,
+    example: `ONE natural example sentence using "${word}", in ${sourceLang || "English"}`,
+    exampleTranslation: `the example sentence translated into ${targetLang}`,
+    exampleTargetTerm: `the exact translated word or phrase in exampleTranslation corresponding to ${word}`,
+    synonyms: [`2-4 synonyms in ${sourceLang || "English"}`],
+  }, null, 2)}`;
   }
 
   function wordInfoSystemPrompt(learnedName, targetLang) {
