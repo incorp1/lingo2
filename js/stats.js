@@ -118,7 +118,7 @@ function updateSwapBtnTitle() {
 }
 
 /* ----- Service worker ----- */
-const SERVICE_WORKER_URL = "sw.js?v=3.20.139";
+const SERVICE_WORKER_URL = "sw.js?v=3.20.140";
 let swRegistration = null;
 let swRefreshing = false;
 let swUpdateApplying = false;
@@ -346,7 +346,8 @@ function absWhen(ms) {
   const d = new Date(ms);
   const loc = localeTag();
   const today = new Date();
-  const tom = new Date(today.getTime() + DAY_MS);
+  const tom = new Date(today);
+  tom.setDate(today.getDate() + 1);
   const time = d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
   if (d.toDateString() === today.toDateString()) return t("when.today", { time });
   if (d.toDateString() === tom.toDateString()) return t("when.tomorrow", { time });
@@ -374,9 +375,15 @@ function hasNewInDeck(deckId) {
 }
 
 /* ----- Stats view ----- */
+// Сравниваем местные даты без сдвига из-за 23- и 25-часовых суток.
+function forecastDayNumber(date) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
+}
+
 function renderStats() {
   const now = Date.now();
-  const startOfDay = new Date();
+  const startOfDay = new Date(now);
+  const todayNumber = forecastDayNumber(startOfDay);
   startOfDay.setHours(0, 0, 0, 0);
   const forecast = Array.from({ length: 14 }, () => 0);
   let mature = 0;
@@ -392,7 +399,7 @@ function renderStats() {
     }
     if (card.state === "suspended" || card.state === "new") continue;
     if (card.due <= now) due += 1;
-    const dayDiff = Math.floor((card.due - startOfDay.getTime()) / DAY_MS);
+    const dayDiff = forecastDayNumber(new Date(card.due)) - todayNumber;
     if (dayDiff >= 0 && dayDiff < 14) forecast[dayDiff] += 1;
     else if (dayDiff < 0) forecast[0] += 1;
   }
