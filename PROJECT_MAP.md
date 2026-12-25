@@ -56,7 +56,7 @@
 | Произношение / скорость голоса | `js/app-shell.js` → `speak`, `playChirp`, `stopSpeech`, `speakSystem` | `js/settings.js` → `commitTtsRate`; `js/study.js` → `renderStudy` (предзагрузка, `exampleTtsBtn`), `autoSpeakRevealedCard`. Отмена по поколению при навигации, смене языка, импорте и выходе из практики. |
 | Боковой язычок и меню «Учёба» | `js/edge-menu.js` → `bindStudyEdgeMenu`, `openStudyEdgeMenu` | `css/edge-menu.css`; `js/settings.js` → `commitStudyCardModes`, `commitStudyCardFronts` |
 | Анимация появления/смены карточки | `js/motion.js` → `transitionStudyCardOut`, `transitionStudyCardIn` | `css/motion.css`; `js/study.js` → `grade` |
-| Статистика | `js/stats.js` → `renderStats`, `renderHeatmap`, `forecastDayNumber` и `absWhen` (локальные даты, `tests/forecast-calendar.test.js`) | `css/stats-settings.css`; `state.history` |
+| Статистика | `js/stats.js` → `renderStats` (график и удержание по 30 локальным датам из `statsHistory`, включая сегодня), `renderHeatmap`, `forecastDayNumber` и `absWhen` (локальные даты, `tests/forecast-calendar.test.js`) | `css/stats-settings.css`; `state.history` |
 | Экспорт, Share Sheet, полный импорт | `js/import-export.js` → `exportData`, `shareExportData`, `importFullBackup` | `backup.js` → `buildFullExport`, `parse`; `storage.js` → snapshot API |
 | Экспорт одной колоды | `js/decks.js` → `exportDeck` | `backup.js` → `buildDeckExport` |
 | Сброс, удаление всех данных, восстановление | `js/import-export.js` → `resetProgress`, `wipeAll`, `restoreRecentChange` | `commitDestructiveSnapshot`; `storage.js` → recovery API |

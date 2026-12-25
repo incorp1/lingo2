@@ -118,7 +118,7 @@ function updateSwapBtnTitle() {
 }
 
 /* ----- Service worker ----- */
-const SERVICE_WORKER_URL = "sw.js?v=3.20.156";
+const SERVICE_WORKER_URL = "sw.js?v=3.20.157";
 let swRegistration = null;
 let swRefreshing = false;
 let swUpdateApplying = false;
@@ -405,17 +405,19 @@ function renderStats() {
   }
   const total = statsCards.length;
   const history = statsHistory();
-  const reviewed = (history[todayKey()]?.reviewed) || 0;
-
+  const reviewed = history[todayKey(startOfDay)]?.reviewed || 0;
+  const reviewBars = [];
   let retNum = 0, retDen = 0;
-  const cutoff = now - 30 * DAY_MS;
-  Object.entries(history).forEach(([k, v]) => {
-    const day = new Date(k).getTime();
-    if (day >= cutoff) {
-      retNum += (v.good || 0) + (v.easy || 0);
-      retDen += v.reviewed || 0;
-    }
-  });
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(startOfDay);
+    d.setDate(d.getDate() - i);
+    const key = todayKey(d);
+    const entry = history[key];
+    const value = entry?.reviewed || 0;
+    reviewBars.push({ key, label: d.getDate(), value });
+    retNum += (entry?.good || 0) + (entry?.easy || 0);
+    retDen += value;
+  }
   const retention = retDen > 0 ? Math.round((retNum / retDen) * 100) + "%" : "—";
 
   $("#sTotal").textContent = total;
@@ -425,13 +427,6 @@ function renderStats() {
   $("#sReviewed").textContent = reviewed;
   $("#sRetention").textContent = retention;
 
-  const reviewBars = [];
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    const k = todayKey(d);
-    const v = history[k]?.reviewed || 0;
-    reviewBars.push({ key: k, label: d.getDate(), value: v });
-  }
   renderBars($("#reviewChart"), reviewBars);
 
   const fcBars = forecast.map((v, i) => {
