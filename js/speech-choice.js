@@ -50,7 +50,7 @@ window.SpeechChoice = (() => {
     flight.className = 'speech-flight';
     flight.setAttribute('role', 'status');
     flight.setAttribute('aria-label', google ? 'Google Chirp 3 HD' : t('chirp.system'));
-    flight.innerHTML = google ? '<b aria-hidden="true">AI</b>' : speaker;
+    flight.innerHTML = google ? '<b aria-hidden="true">ai</b>' : speaker;
     positionFlight();
     document.body.appendChild(flight);
   }
@@ -61,7 +61,7 @@ window.SpeechChoice = (() => {
     menu = document.createElement('button');
     menu.className = 'speech-choice';
     menu.type = 'button';
-    menu.innerHTML = '<b aria-hidden="true">AI</b>';
+    menu.innerHTML = '<b aria-hidden="true">ai</b>';
     menu.append(button.dataset.speechLabel || 'Google Chirp 3 HD');
     menu.onclick = event => {
       event.stopPropagation();
