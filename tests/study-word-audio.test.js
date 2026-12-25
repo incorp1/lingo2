@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-async function fixture(t) {
+async function fixture(t, {type = 'basic', reversed = false, revealed = false} = {}) {
   const { Window } = await import('happy-dom');
   const window = new Window();
   t.after(() => window.close());
@@ -16,7 +16,8 @@ async function fixture(t) {
   const ctx = vm.createContext({ window, document, innerWidth:375, t:key => key,
     setTimeout(fn, ms) { assert.equal(ms, 480); timer = fn; return 1; },
     clearTimeout() { timer = null; },
-    $:() => button, card:{id:1}, session:{currentId:1}, cardEnglishTerm:() => 'hei',
+    $:() => button, card:{id:1, type, front:'hei', cloze:'Jeg {{bor}} i {{Oslo}}.'},
+    session:{currentId:1, revealed}, reversed, state:{settings:{autoTTS:true}},
     learningSpeechLocale:() => 'nb-NO', speak:(text, options) => calls.push([text, options.lang]),
     speechGeneration:0, stopSpeech() { ctx.speechGeneration++; window.SpeechChoice.reset(); },
     speechLoading() {}, speechText:text => text + '.', releaseCardAudio() {},
@@ -26,6 +27,13 @@ async function fixture(t) {
   vm.runInContext(fs.readFileSync('js/speech-choice.js','utf8'), ctx);
   ctx.SpeechChoice = window.SpeechChoice;
   const study = fs.readFileSync('js/study.js','utf8');
+  const audioStart = study.indexOf('function stripCloze(');
+  const audioEnd = study.indexOf('function reveal()', audioStart);
+  assert.ok(audioStart >= 0 && audioEnd > audioStart);
+  vm.runInContext(study.slice(audioStart, audioEnd), ctx);
+  const disabled = study.match(/id="ttsBtn"\$\{([^}]+)\}/);
+  assert.ok(disabled);
+  button.disabled = vm.runInContext(disabled[1], ctx) === ' disabled';
   const start = study.indexOf('const wordButton =');
   assert.ok(start >= 0);
   vm.runInContext(study.slice(start, study.indexOf('\n  }', start)), ctx);
@@ -37,6 +45,36 @@ async function fixture(t) {
   }
   return {button, calls, ctx, touch, tick:() => timer?.(), menu:() => document.querySelector('.speech-choice')};
 }
+
+test('План-15 01: скрытые пропуски и обратная сторона не озвучиваются', async t => {
+  for (const options of [{type:'cloze'}, {reversed:true}]) {
+    const {button, calls, touch, tick, menu} = await fixture(t, options);
+    assert.equal(button.disabled, true);
+    button.click();
+    touch('touchstart'); tick(); touch('touchend');
+    button.onkeydown?.({key:'ArrowDown', preventDefault() {}});
+    assert.equal(menu(), null);
+    assert.deepEqual(calls, []);
+  }
+});
+
+test('План-15 01: раскрытый пропуск, автоозвучка и устаревшее удержание', async t => {
+  const {button, calls, ctx, touch, tick, menu} = await fixture(t, {type:'cloze', revealed:true});
+  assert.equal(button.disabled, false);
+  ctx.autoSpeakRevealedCard(ctx.card);
+  ctx.autoSpeakRevealedCard(ctx.card);
+  assert.deepEqual(calls, [['Jeg bor i Oslo.', 'nb-NO']]);
+  button.click();
+  assert.deepEqual(calls[1], ['Jeg bor i Oslo.', 'nb-NO']);
+  touch('touchstart'); tick(); touch('touchend');
+  ctx.session.currentId = 2;
+  menu().click();
+  assert.equal(calls.length, 2);
+  ctx.session.currentId = 1;
+  ctx.session.revealed = false;
+  button.click();
+  assert.equal(calls.length, 2);
+});
 
 test('Учёба: тап, смещение пальца, отмена и удержание без второго тапа', async t => {
   const {button, calls, touch, tick, menu} = await fixture(t);

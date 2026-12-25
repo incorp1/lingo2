@@ -180,7 +180,7 @@ function renderStudy() {
   const card = getCardById(session.currentId);
   if (!studyCardInScope(card)) { next(); return; }
 
-  if (!session.revealed && state.settings.autoTTS && state.settings.ttsEngine === 'chirp' &&
+  if (card.type !== "cloze" && !session.revealed && state.settings.autoTTS && state.settings.ttsEngine === 'chirp' &&
       document.body.dataset.view === 'study' && !document.hidden) {
     const lang = learningSpeechLocale();
     const term = cardEnglishTerm(card);
@@ -253,7 +253,7 @@ function renderStudy() {
            четыре кнопки гарантированно стоят на одной горизонтальной линии.
            Порядок: озвучивание, затем «информация о слове» у правого края. -->
       <div class="card-stage-side-tools">
-      <button class="speaker-btn" id="ttsBtn"${(reversed && !session.revealed) ? " disabled" : ""} title="${escape(t("study.pronounce"))}" aria-label="${escape(t("study.pronounce"))}">
+      <button class="speaker-btn" id="ttsBtn"${((reversed || card.type === "cloze") && !session.revealed) ? " disabled" : ""} title="${escape(t("study.pronounce"))}" aria-label="${escape(t("study.pronounce"))}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
           <path d="M11 5L6 9H3v6h3l5 4z"/>
           <path class="tool-wave tool-wave-1" d="M15.5 8.5a5 5 0 0 1 0 7"/>
@@ -309,8 +309,10 @@ function renderStudy() {
     $("#wordInfoBtn").onclick = () => openWordInfo(card);
     const wordButton = $('#ttsBtn');
     if (!wordButton.disabled) SpeechChoice.bind(wordButton, refresh => {
+      if (!wordButton.isConnected || wordButton.disabled || session?.currentId !== card.id) return;
+      if ((reversed || card.type === "cloze") && !session.revealed) return;
       const toSpeak = cardEnglishTerm(card);
-      if (!toSpeak || wordButton.disabled || session?.currentId !== card.id) return;
+      if (!toSpeak) return;
       if (refresh) return SpeechChoice.play(wordButton, toSpeak, learningSpeechLocale(), 'refresh');
       speak(toSpeak, { lang: learningSpeechLocale() });
     }, {label:t('speech.refreshWord'), hint:t('speech.holdWord')});
