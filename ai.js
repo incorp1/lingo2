@@ -325,9 +325,9 @@ STRICT RULES:
 - Make the examples varied and specific; avoid generic textbook sentences and repeated sentence patterns.
 - Keep sarcastic or humorous examples natural, harmless, and appropriate for language learners.
 - "exampleTranslation" must be a natural translation of that sentence into ${targetLang} and must not be empty.
-- "exampleTargetTerm" must be copied verbatim from "exampleTranslation" and identify the exact word or phrase that translates the card's "front" term in that sentence.
+- "exampleTargetTerm" must be copied verbatim from "exampleTranslation" and identify the exact word or phrase that translates the input "word" in that sentence.
 - Do not return a dictionary definition or multiple alternatives in "exampleTargetTerm".
-- Use the supplied translation to choose the intended meaning when possible.
+- Use the input "translation" of the word to choose the intended meaning. It is not the sentence translation "exampleTranslation".
 - Do not change the word or translation.
 
 INPUT:

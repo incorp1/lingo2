@@ -11,6 +11,22 @@ function batchFixture() {
     source.slice(source.indexOf('function containsExampleTerm('),source.indexOf('window.LCAi = {')),ctx);
   return ctx;
 }
+test("План-15 10: инструкция и входные поля совпадают", async () => {
+  for (const learningLangName of ["English","Norwegian Bokmål"]) {
+    const ctx=batchFixture();
+    const cards=[{id:"a",front:"hus",back:"дом"},{id:"b",front:"art",back:"искусство"}];
+    await ctx.generateExamplesBatch(cards,{...options,learningLangName});
+    const [rules,body]=ctx.prompt.split("INPUT:\n");
+    const [input,shape]=body.split("\n\nReturn ONLY JSON in this exact shape:\n");
+    assert.ok(rules.includes(learningLangName));
+    assert.doesNotMatch(rules,/"front"/);
+    assert.match(rules,/"exampleTargetTerm" must be copied verbatim from "exampleTranslation".*"word"/);
+    assert.match(rules,/"translation"/);
+    assert.deepEqual(JSON.parse(input).map(x=>[x.id,x.word,x.translation]),cards.map(c=>[c.id,c.front,c.back]));
+    assert.deepEqual(Object.keys(JSON.parse(shape).items[0]),["id","example","exampleTranslation","exampleTargetTerm"]);
+  }
+});
+
 const options={key:'test',model:'test',temperature:0.5,topics:'еда',situations:'обед',styles:'диалог',learningLangName:'English'};
 
 test('План-15 09: только целые слова, без потери порядка хороших примеров', async () => {
