@@ -20,7 +20,7 @@ async function fixture(t) {
     asks.push(JSON.parse(json));
     return asks.length===1 ? {candidates:[scene]} : {selectedId:1,rejected:[]};
   }}};
-  const ctx = vm.createContext({document,window,$,DOMException,AI_TIMEOUT_MS:25000,activeDialog:null,gradeSaving:false,
+  const ctx = vm.createContext({document,window,$,DOMException,setInterval,clearInterval,AI_TIMEOUT_MS:25000,activeDialog:null,gradeSaving:false,
     state:{settings:{aiProvider:'google',aiModel:'selected'}},session:{revealed:true,currentId:card.id},
     t:key=>key,stopSpeech(){},getCardById:()=>card,activeCards:()=>cards,hasActiveAiJob:()=>false,
     currentLanguageGeneration:()=>0,isLanguageGenerationCurrent:()=>true,wordInfoAiReady:()=>true,
@@ -55,6 +55,45 @@ test('Две генерации, выбор без сети, полная коп
   await click('memory.compare');assert.ok(modal.textContent.includes(scene.test.answer));
   await click('memory.done');assert.equal(card.memory.dueFrom,0);
   assert.equal(asks.length,2);assert.equal(card.reps,2);
+});
+test('Сцены: ожидание в очереди, тайм-аут, повтор только шага проверки',async t=>{
+  const {window,card,modal}=await fixture(t);
+  let n=0, release;
+  window.LCAi.chatJson=async (provider,model,key,system,json,temp,options)=>{
+    n++;
+    if (n===1) {
+      options.onWait(1000);
+      await new Promise(resolve=>{release=resolve;});
+      options.onSend();
+      return {candidates:[scene]};
+    }
+    if (n===2) throw Object.assign(Error(),{name:'TimeoutError'});
+    return {selectedId:1};
+  };
+  window.MemoryDialog.open(card);await tick();
+  const queued=modal.textContent;
+  release();await tick();
+  assert.match(queued,/memory.queue/);assert.match(queued,/0:00/);
+  assert.equal(n,3);assert.ok(modal.textContent.includes(scene.setup));
+  assert.equal(modal.querySelector('.memory-clock'),null);
+});
+test('Сцены: различаем сбои, не повторяем отказ доступа, не выводим ответ сервера',async t=>{
+  const {ctx,window,card,modal}=await fixture(t);
+  for (const [code,key,tries] of [[403,'access',1],[429,'limit',1],[503,'server',2],[0,'format',2]]) {
+    let count=0;
+    window.LCAi.chatJson=async()=>{count++;if(!code)return {};throw Object.assign(Error('private data'),{status:code});};
+    window.MemoryDialog.open(card);await tick();
+    assert.equal(count,tries);assert.ok(modal.textContent.includes('memory.'+key));
+    assert.doesNotMatch(modal.textContent,/private data/);ctx.closeDialog();
+  }
+});
+test('Gemini: объединяет текстовые части ответа',async()=>{
+  const window={};
+  const parts=[{thought:true,text:'ignored'},{text:'{"selected'},{text:'Id":1}'}];
+  const context=vm.createContext({window,AbortController,DOMException,setTimeout,clearTimeout,fetch:async()=>({ok:true,headers:new Headers(),json:async()=>({candidates:[{content:{parts}}]})})});
+  vm.runInContext(read('ai.js'),context);
+  const result=await window.LCAi.chatJson('google','model','test','system','data',1,{scene:true});
+  assert.equal(result.selectedId,1);
 });
 test('Закрытие до ответа не сохраняет и не показывает устаревшую сцену',async t=>{
   const {ctx,window,card,modal} = await fixture(t);

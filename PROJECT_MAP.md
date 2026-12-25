@@ -12,6 +12,8 @@
 
 ## 1. Куда идти по задаче
 
+Ожидание и ошибки сцен: `js/memory-dialog.js` → `waiting`, `problem`, `create` (45 с на запрос, один дополнительный повтор временного сбоя на всю операцию). `ai.js` → `aiFetch` сообщает `onWait`/`onSend`, `callGoogle` собирает текстовые части. Проверки: `tests/memory-dialog.test.js`.
+
 «Не запоминается»: `js/study.js` → `#memoryBtn`, `js/memory-dialog.js` → `MemoryDialog.open`, `afterGrade` после трёх других карточек, без записи оценки; `js/ui.js` → `closed` отменяет запрос; `css/study.css` → `.memory-panel`. Окно `#memoryModal`. Вызовы через `LCAi.chatJson` с выбранным провайдером.
 
 Сцены для запоминания: `js/memory.js` → `LCMemory.generate`, `restore`, `duplicate`; подключать перед `backup.js`. Поле `card.memory` (история, выбранная сцена и ветка, срок проверки) входит в полную копию, сбрасывается при смене слова, перевода или типа basic/cloze. `tests/memory.test.js`.

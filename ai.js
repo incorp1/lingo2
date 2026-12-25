@@ -145,7 +145,7 @@
   }
 
   // Reserves the next free slot and waits for it. Returns the waited time (ms).
-  async function acquireAiSlot(signal) {
+  async function acquireAiSlot(signal, onWait) {
     throwIfAborted(signal);
     const now = Date.now();
     const startAt = Math.max(now, aiNextSlotAt, readSharedAiSlot());
@@ -155,6 +155,7 @@
     const wait = startAt - now;
     if (wait > 0) {
       try {
+        onWait?.(wait);
         await abortableDelay(wait, signal);
       } catch (error) {
         // Cancelled before sending: free the slot if nobody queued after it.
@@ -178,7 +179,9 @@
 
   // fetchWithTimeout for requests that use the user's AI key.
   async function aiFetch(url, init = {}, options = {}) {
-    const waited = await acquireAiSlot(options.signal);
+    const waited = await acquireAiSlot(options.signal, options.onWait);
+    throwIfAborted(options.signal);
+    options.onSend?.();
     const requestOptions = waited > 0 && Number.isFinite(options.deadlineAt)
       ? { ...options, deadlineAt: options.deadlineAt + waited }
       : options;
@@ -715,7 +718,13 @@ Return ONLY JSON in this exact shape:
     setLastRateInfo("google", model, r.headers);
     if (!r.ok) throw await responseError(r);
     const data = await r.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    const candidate = data.candidates?.[0];
+    const parts = candidate?.content?.parts;
+    const text = Array.isArray(parts) ? parts.filter(p => !p?.thought && typeof p?.text === 'string').map(p => p.text).join('') : '';
+    if (options.scene && (data.promptFeedback?.blockReason || ['SAFETY','BLOCKLIST','PROHIBITED_CONTENT','RECITATION','SPII'].includes(candidate?.finishReason))) {
+      throw Object.assign(new Error('Scene blocked'), {name:'SceneBlocked'});
+    }
+    if (options.scene && candidate?.finishReason === 'MAX_TOKENS') throw new SyntaxError('Incomplete scene');
     return parseModelJson(text);
   }
 

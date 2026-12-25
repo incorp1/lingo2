@@ -117,7 +117,8 @@ test("все запросы с AI-ключом идут через общий о
   const ai = read("ai.js");
   const decks = read("js/decks.js");
   assert.match(ai, /const AI_REQUEST_INTERVAL_MS = 6000;/);
-  assert.match(ai, /async function acquireAiSlot\(signal\)/);
+  assert.match(ai, /async function acquireAiSlot\(signal, onWait\)/);
+  assert.match(ai, /await acquireAiSlot\(options\.signal, options\.onWait\)/);
   assert.match(ai, /async function aiFetch\(url, init = \{\}, options = \{\}\)/);
   assert.match(ai, /if \(response\.status === 429\) deferAiSlots\(/);
   const call = name => ai.slice(ai.indexOf(`async function ${name}(`), ai.indexOf("\n  }\n", ai.indexOf(`async function ${name}(`)));

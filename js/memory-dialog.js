@@ -28,6 +28,7 @@ window.MemoryDialog = (() => {
   }
   function closed() {
     if (!current) return;
+    current.stopTimer?.();
     if (current.job) cancelAiJobsForContext(current.job.contextId);
     current = null;
     stopSpeech();
@@ -100,9 +101,36 @@ window.MemoryDialog = (() => {
     },'primary');
     const hint = button(label('hint'),()=>{hint.remove();line(scene.setup,'memory-note');},'ghost');
   }
-  function failure(key) {
+  function problem(error) {
+    const code = Number(error?.status);
+    if (code === 429) return 'limit';
+    if (code === 401 || code === 403 || (code === 400 && /API_KEY_INVALID|API key not valid/i.test(error.message))) return 'access';
+    if (code === 404 || code === 400) return 'model';
+    if (error?.name === 'SceneBlocked') return 'blocked';
+    if (error?.name === 'TimeoutError' || code === 408 || code === 504) return 'timeout';
+    if (code >= 500) return 'server';
+    if (error?.name === 'SyntaxError' || /Malformed AI JSON/.test(error?.message)) return 'format';
+    if (error?.name === 'TypeError' && /network|fetch|load failed|internet/i.test(error.message)) return 'network';
+    return 'failed';
+  }
+  function waiting(ctx) {
+    const status = line(label('writing'),'memory-wait');
+    status.setAttribute('role','status');
+    const clock = line('0:00','memory-clock');
+    clock.setAttribute('aria-hidden','true');
+    clock.setAttribute('aria-live','off');
+    const start = Date.now();
+    const timer = setInterval(()=>{
+      const seconds = Math.floor((Date.now()-start)/1000);
+      clock.textContent = `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+    },1000);
+    ctx.stopTimer = () => clearInterval(timer);
+    return key => { if (status.isConnected) status.textContent = label(key); };
+  }
+  function failure(key,code) {
     reset('title');
     line(label(key));
+    if (Number.isInteger(code) && code >= 400 && code <= 599) line(`HTTP ${code}`,'memory-note');
     if (key !== 'empty') button(label('retry'),()=>create(current.sense),'primary');
     button(t('study.info.button'),()=>{
       const card = getCardById(current.id);
@@ -117,7 +145,8 @@ window.MemoryDialog = (() => {
     ctx.sense = chosenSense;
     stopSpeech();
     reset('title');
-    const status = line(label('writing'),'memory-note');
+    const status = waiting(ctx);
+    let retried = false;
     const job = await startAiJob('memory',`memory:${ctx.id}`);
     ctx.job = job;
     if (!job || !live(ctx)) {
@@ -133,11 +162,26 @@ window.MemoryDialog = (() => {
       const api = window.LCAi;
       const result = await window.LCMemory.generate({word:ctx.front,translation:ctx.back,chosenSense,
         example:card.exampleSentence || card.example || '',learningLanguage:learningLangName(),explanationLanguage:ctx.lang,
-        level:$('#practiceLevel')?.value || 'auto'},own,others,(system,data,temp)=>{
-          if (!live(ctx) || !isCurrentAiJob(job)) throw new DOMException('stale','AbortError');
-          status.textContent = label(data.candidates ? 'checking' : 'writing');
-          return api.chatJson(aiProvider,aiModel || api.PROVIDER_DEFAULTS[aiProvider].model,aiKey,system,JSON.stringify(data),temp,
-            {signal:job.controller.signal,timeoutMs:AI_TIMEOUT_MS});
+        level:$('#practiceLevel')?.value || 'auto'},own,others,async (system,data,temp)=>{
+          const phase = data.candidates ? 'checking' : 'writing';
+          const signal = job.controller.signal;
+          const send = async retry => {
+            if (!live(ctx) || !isCurrentAiJob(job)) throw new DOMException('stale','AbortError');
+            const showPhase = () => status(retry ? 'retrying' : phase);
+            showPhase();
+            const response = await api.chatJson(aiProvider,aiModel || api.PROVIDER_DEFAULTS[aiProvider].model,aiKey,system,JSON.stringify(data),temp,
+              {signal,scene:true,timeoutMs:Math.max(AI_TIMEOUT_MS,45000),onWait:()=>status('queue'),onSend:showPhase});
+            const valid = data.candidates ? (response?.selectedId === null || Number.isInteger(response?.selectedId))
+              : (Array.isArray(response?.candidates) || Array.isArray(response?.needsSense));
+            if (!valid) throw new SyntaxError('Invalid scene response');
+            return response;
+          };
+          try { return await send(false); }
+          catch (error) {
+            if (retried || signal.aborted || window.navigator?.onLine === false || !['server','timeout','network','format'].includes(problem(error))) throw error;
+            retried = true;
+            return send(true);
+          }
         });
       if (!live(ctx) || !isCurrentAiJob(job)) return;
       if (!result) return failure('empty');
@@ -156,8 +200,9 @@ window.MemoryDialog = (() => {
       scene.choices.forEach((choice,i)=>button(choice.label,()=>reveal(scene,i),'memory-choice'));
       alternatives();
     } catch (error) {
-      if (live(ctx) && isCurrentAiJob(job)) failure(error.status === 429 ? 'limit' : 'failed');
+      if (live(ctx) && isCurrentAiJob(job)) failure(problem(error),error?.status);
     } finally {
+      ctx.stopTimer?.();
       ctx.busy = false;
       ctx.job = null;
       if (current === ctx && (!live(ctx) || !isCurrentAiJob(job))) close();
