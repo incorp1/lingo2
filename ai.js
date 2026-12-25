@@ -858,6 +858,15 @@ Return ONLY JSON in this exact shape:
     return info;
   }
 
+  function containsExampleTerm(sentence, term) {
+    const normalize = value => value.normalize("NFC").trim().replace(/\s+/gu, " ");
+    const word = normalize(term);
+    if (!word) return false;
+    const literal = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const edge = "[^\\p{L}\\p{M}\\p{N}]";
+    return new RegExp("(?:^|" + edge + ")" + literal + "(?=$|" + edge + ")", "iu").test(normalize(sentence));
+  }
+
   async function generateExamplesBatch(cards, opts = {}) {
     throwIfAborted(opts.signal);
     const items = (cards || [])
@@ -898,8 +907,7 @@ Return ONLY JSON in this exact shape:
       const example = String(item.example || "").trim();
       const exampleTranslation = String(item.exampleTranslation || item.example_translation || "").trim();
       const exampleTargetTerm = String(item.exampleTargetTerm || item.example_target_term || "").trim();
-      const exactTerm = String(card.front || "").trim().toLocaleLowerCase();
-      if (!example.toLocaleLowerCase().includes(exactTerm)) return { id: card.id, example: "", exampleTranslation: "", exampleTargetTerm: "" };
+      if (!containsExampleTerm(example, card.front)) return { id: card.id, example: "", exampleTranslation: "", exampleTargetTerm: "" };
       return { id: card.id, example, exampleTranslation, exampleTargetTerm };
     }).filter(item => item.example && item.exampleTranslation);
   }
