@@ -971,6 +971,7 @@ function normalizeLoadedState(loaded) {
   loaded.cards.forEach(card => {
     card.exampleSentence = String(card.exampleSentence || "").trim();
     card.info = String(card.info || "").trim();
+    if (card.memory) card.memory = window.LCMemory?.restore(card.memory);
     card.exampleTranslation = String(card.exampleTranslation || "").trim();
     card.exampleTargetTerm = String(card.exampleTargetTerm || "").trim();
     normalizeCardSuspension(card);

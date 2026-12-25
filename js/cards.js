@@ -144,6 +144,7 @@ function toggleClozeFields() {
 
 function applyEditorFields(card, fields) {
   const switched = fields.type && (fields.type === "cloze") !== (card.type === "cloze");
+  if (switched || card.front !== fields.front || card.back !== fields.back) delete card.memory;
   if (switched || (card.type !== "cloze" && String(card.front || "").trim() !== fields.front.trim())) card.info = "";
   Object.assign(card, fields);
 }

@@ -129,6 +129,7 @@
       exampleSentence: cleanString(raw.exampleSentence),
       exampleTranslation: cleanString(raw.exampleTranslation),
       exampleTargetTerm: cleanString(raw.exampleTargetTerm),
+      ...(raw.memory && type !== 'cloze' ? {memory:window.LCMemory?.restore(raw.memory)} : {}),
       info: cleanString(raw.info),
       hint: cleanString(raw.hint),
       cloze: type === "cloze" ? cleanString(raw.cloze) : "",
