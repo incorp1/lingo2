@@ -1144,6 +1144,10 @@ function formatWordInfoHTML(text) {
   return html;
 }
 
+function wordInfoAiReady() {
+  return state.settings.aiMode === "ai" && !!String(state.settings.aiKey || "").trim();
+}
+
 function renderWordInfoModal() {
   const modal = $("#wordInfoModal");
   if (!modal || modal.hidden) return;
@@ -1153,6 +1157,11 @@ function renderWordInfoModal() {
   const generateBtn = $("#wordInfoGenerateBtn");
   const refreshBtn = $("#wordInfoRefreshBtn");
   const busy = modal.dataset.busy === "1";
+  const ready = wordInfoAiReady();
+  for (const button of [generateBtn, refreshBtn]) {
+    button.disabled = !ready || busy;
+    button.title = ready ? "" : t("examples.aiRequired");
+  }
   $("#wordInfoWord").textContent = String(card.front || "").trim();
   if (busy) {
     content.textContent = t("study.info.generating");
@@ -1167,7 +1176,7 @@ function renderWordInfoModal() {
       generateBtn.hidden = true;
       refreshBtn.hidden = false;
     } else {
-      content.textContent = t("study.info.empty");
+      content.textContent = t(ready ? "study.info.empty" : "examples.aiRequired");
       content.classList.add("word-info-empty");
       content.classList.remove("word-info-error");
       generateBtn.hidden = false;
@@ -1191,7 +1200,8 @@ async function requestWordInfo() {
   const modal = $("#wordInfoModal");
   if (!card || !modal || modal.hidden) return;
   if (!String(card.front || "").trim()) return;
-  if (!String(state.settings.aiKey || "").trim()) {
+  if (modal.dataset.busy === "1") return;
+  if (!wordInfoAiReady()) {
     toast(t("examples.aiRequired"), { error: true });
     return;
   }
@@ -1200,7 +1210,11 @@ async function requestWordInfo() {
   if (!await prepareAiJob() || !context.matches(original)) return;
   const job = await startAiJob("word-info", `word-info:${card.id}`);
   if (!job) return;
-  if (!context.matches(original)) { finishAiJob(job); return; }
+  if (!context.matches(original) || modal.hidden || wordInfoCardId !== card.id || !wordInfoAiReady()) {
+    finishAiJob(job);
+    renderWordInfoModal();
+    return;
+  }
   modal.dataset.busy = "1";
   renderWordInfoModal();
   try {

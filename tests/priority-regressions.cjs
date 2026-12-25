@@ -187,7 +187,15 @@ for (const [mode, key, expected] of [['off', true, 0], ['dictionary', true, 0], 
       renderWordInfoModal: noop, markCardDirty: noop, updateEditorInfoBtn: noop,
       mutateAndFlush: async callback => { callback(); return true; },
     });
-    load(ctx, 'js/study.js', 'requestWordInfo');
+    load(ctx, 'js/study.js', 'wordInfoAiReady', 'requestWordInfo');
+    if (mode === 'ai' && key) {
+      ctx.prepareAiJob = () => { ctx.state.settings.aiMode = 'off'; return true; };
+      await ctx.requestWordInfo();
+      assert.equal(requests, 0);
+      assert.notEqual(ctx.$('#wordInfoModal').dataset.busy, '1');
+      ctx.state.settings.aiMode = 'ai';
+      ctx.prepareAiJob = yes;
+    }
     await ctx.requestWordInfo();
     assert.equal(requests, expected);
     assert.equal(card.info, expected ? 'обновлено' : 'прежнее');

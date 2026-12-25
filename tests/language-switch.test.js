@@ -128,7 +128,7 @@ function loadSwitchHarness({ failWrite = false, commitDrafts = true } = {}) {
     context.__api.loadAiManager();
     const source = fs.readFileSync(path.join(root, "js/study.js"), "utf8");
     vm.runInContext(`
-      state.settings = { aiKey: "test-only", aiProvider: "openai" };
+      state.settings = { aiMode: "ai", aiKey: "test-only", aiProvider: "openai" };
       state.cards = Array.from({ length: 41 }, (_, i) => ({ id: "en-" + i, deckId: "deck-en", front: "word" + i }));
       const elements = new Map();
       document.querySelector = selector => {
@@ -165,6 +165,7 @@ function loadSwitchHarness({ failWrite = false, commitDrafts = true } = {}) {
       function normalizeExampleLine(value) { return String(value || "").trim(); }
     `, context);
     vm.runInContext(source.slice(source.indexOf("function captureStudyAiContext"), source.indexOf("function refreshDeckExamples")), context);
+    vm.runInContext(source.slice(source.indexOf("function wordInfoAiReady"), source.indexOf("function renderWordInfoModal")), context);
     vm.runInContext(source.slice(source.indexOf("async function requestWordInfo"), source.indexOf('$("#wordInfoGenerateBtn").onclick')), context);
     vm.runInContext(`Object.assign(__api, { requestWordInfo, refreshExamplesForCards });`, context);
     context.__api.ai = context.window.LCAi = {};
