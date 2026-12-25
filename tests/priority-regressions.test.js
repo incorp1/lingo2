@@ -1,4 +1,4 @@
-// До закрытия 01–05: node --test tests/priority-regressions.cjs
+// Входит в npm test.
 // Проверяем требуемое поведение, не ожидаем ошибки как успешный результат.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -203,7 +203,7 @@ for (const [mode, key, expected] of [['off', true, 0], ['dictionary', true, 0], 
   });
 }
 
-const validItems = ['correct', 'partial', 'incorrect'].map(verdict => ({ verdict, feedback: 'текст', model: 'ответ' }));
+const validItems = ['correct', 'partial', 'incorrect'].map(verdict => ({ verdict, feedback: 'текст', model: 'ответ', grammar: { verdict: 'partial', note: 'article' } }));
 for (const [label, response, expectedScore] of [
   ['пустой объект', {}, null],
   ['не хватает ответа', { items: validItems.slice(0, 2) }, null],
@@ -235,6 +235,7 @@ for (const [label, response, expectedScore] of [
       assert.equal(shown.length, 1);
       assert.equal(shown[0].score, expectedScore);
       assert.equal(shown[0].total, 3);
+      assert.equal(shown[0].items[0].grammar.note, 'article');
       assert.deepEqual(Array.from(shown[0].items, item => item.verdict), validItems.map(item => item.verdict));
     }
   });

@@ -1048,7 +1048,7 @@ The items array must match the question order and length.`;
     practiceState.answers = answers.map(x => x.answer);
     showPracticeFeedback(result);
   } catch (error) {
-    if (!isAbortError(error) && isCurrentAiJob(job)) {
+    if (!isAbortError(error) && isCurrentAiJob(job) && practiceCheckSnapshotIsCurrent(checkSnapshot)) {
       fb.hidden = false;
       fb.innerHTML = `<div class="ai-status error">${escape(t("practice.checkFail"))} — ${escape(shortErr(error))}</div>`;
       toast(`${t("practice.checkFail")} — ${shortErr(error)}`, { error: true });
@@ -1076,19 +1076,20 @@ function normalizePracticeResult(data) {
   const questionCount = practiceState.payload?.questions?.length || 0;
   const allowedVerdicts = new Set(["correct", "partial", "incorrect"]);
   const rawItems = Array.isArray(data?.items) ? data.items : [];
-  const items = Array.from({ length: questionCount }, (_, index) => {
-    const item = rawItems[index] || {};
+  if (!questionCount || rawItems.length !== questionCount ||
+      !Array.from(rawItems).every(item => allowedVerdicts.has(item?.verdict))) {
+    throw new Error(t("practice.checkFail"));
+  }
+  const items = rawItems.map(item => {
     return {
-      verdict: allowedVerdicts.has(item.verdict) ? item.verdict : "partial",
+      verdict: item.verdict,
       feedback: String(item.feedback || "").slice(0, 10000),
       model: String(item.model || item.modelAnswer || "").slice(0, 10000),
       grammar: normalizePracticeGrammar(item.grammar),
     };
   });
   return {
-    score: Number.isFinite(Number(data?.score))
-      ? Math.max(0, Math.min(questionCount, Math.round(Number(data.score))))
-      : items.filter(item => item.verdict === "correct").length,
+    score: items.filter(item => item.verdict === "correct").length,
     total: questionCount,
     summary: String(data?.summary || "").slice(0, 10000),
     items,
@@ -1186,7 +1187,7 @@ function renderPracticeFeedback(data) {
     grammar: normalizePracticeGrammar(item && item.grammar),
   }));
   const safeData = {
-    score: Number.isFinite(Number(data && data.score)) ? Math.max(0, Math.min(p.questions.length, Math.round(Number(data.score)))) : items.filter(i => i.verdict === "correct").length,
+    score: items.filter(i => i.verdict === "correct").length,
     total: p.questions.length,
     summary: String(data && data.summary || "").slice(0, 10000),
     items,

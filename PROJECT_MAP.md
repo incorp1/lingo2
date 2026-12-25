@@ -172,6 +172,8 @@ storage.js → fsrs.js → ai.js → seed.js
 
 ## 4. Данные и важные контракты
 
+`normalizePracticeResult` отклоняет неизвестные оценки и несовпадающее количество ответов.
+
 `wordInfoAiReady` управляет доступностью генерации и обновления, не закрывая сохранённую справку.
 
 `generateCard` сравнивает `dataset.editRevision` с началом запроса. Ручное редактирование примера очищает `editorGeneratedExample`.
@@ -313,7 +315,7 @@ SW обслуживает навигацию из кэша с фоновым о�
 
 GitHub Actions → «Lingo Cards — проверки dec» (`.github/workflows/dec-tests.yml`): при каждом push в dec на Node 22 независимо выполняются `npm test` и группы 01–05. Сверять SHA коммита и результаты каждой группы: падения открытых пунктов не отменяют остальные проверки. После переименования приоритетного файла workflow автоматически выберет `.test.js`. Метка `[skip bump]` не отключает проверки.
 
-До завершения 01–05 из TASKS.md отдельная диагностика: `node --test tests/priority-regressions.cjs` (вне маски `npm test`). Группы: 01 автопауза, 02 перенос в другую колоду, 03 ввод во время генерации, 04 режим ИИ для справки, 05 оценка практики. Пример: `node --test --test-name-pattern="^03 " tests/priority-regressions.cjs`. Стенд Node 22 без сети и настоящих ключей. Проверки ожидают исправленное поведение, возможны падения до исправления. После 05 перенести в штатный набор по инструкции TASKS.md.
+Группы 01–05 входят в `npm test`: `node --test tests/priority-regressions.test.js`. Отдельно: `node --test --test-name-pattern="^03 " tests/priority-regressions.test.js`.
 
 
 Все пути ниже относительно `tests/`. Запуск одного: `node --test tests/quick-backup.test.js`. Несколько — перечислить через пробел. Полный набор: `npm test`. Для установки имеющихся dev-зависимостей — `npm ci`; `fake-indexeddb` / `happy-dom` не являются runtime-зависимостями сайта.
