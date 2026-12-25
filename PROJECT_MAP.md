@@ -22,6 +22,7 @@
 | Оценка, следующая карточка, повторный тап | `js/study.js` → `grade` | `js/scheduler.js` → `advanceStudyCardVariant`, `scheduleAnswer`, `next` |
 | Интервалы / шаги / Again–Easy | `js/scheduler.js` → `scheduleAnswerSM2`, `scheduleAnswer`, `previewIntervals` | `fsrs.js`; схема настроек в `js/state.js` |
 | Очередь, перемешивание, возобновление цикла | `js/scheduler.js` → `startSession`, `refillStudyQueue`, `saveCurrentStudyCycle` | `js/state.js` → `normalizeStudyCycles`; `js/study.js` → `grade` |
+| Отмена без потери справки | `js/scheduler.js` → `undo`; `js/state.js` → `restoreCardSnapshots` | Для существующей карточки возвращать только поля оценки, переноса (`move`) или приостановки (`suspend`), не заменять `info` и примеры. |
 | Undo ответа | `js/scheduler.js` → `pushUndo`, `undo`, `undoReview` | сохранение и reviewEvents в `js/state.js` / `storage.js` |
 | Колоды и меню колоды | `js/decks.js` → `renderDecks`, `openDeckActionMenu` | `css/decks.css`, `css/polish.css` |
 | Список карточек, поиск, фильтры, сортировка | `js/decks.js` → `filterBrowseCards`, `renderBrowse`, `drawVisibleBrowseRows` | `css/deck-browser-vA.css`; `js/app-shell.js` → `bindEvents` |

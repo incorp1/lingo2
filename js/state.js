@@ -536,15 +536,22 @@ function restoreReviewEvents(events) {
   for (const event of events || []) window.LCStorage.appendReviewEvent?.(event);
 }
 
-function restoreCardSnapshots(snapshots) {
+function restoreCardSnapshots(snapshots, operation) {
   const source = Array.isArray(snapshots) ? snapshots : [];
   let restored = 0;
   for (const snapshot of source) {
     const card = getCardById(snapshot?.id);
     if (!card || !snapshot?.card) continue;
     const previousDeckId = card.deckId;
-    Object.keys(card).forEach(key => { delete card[key]; });
-    Object.assign(card, structuredClone(snapshot.card));
+    if (operation === "move") {
+      if (!getDeckById(snapshot.card.deckId)) continue;
+      card.deckId = snapshot.card.deckId;
+    } else if (operation === "suspend") {
+      card.state = snapshot.card.state;
+      if (snapshot.card.suspendedFrom) card.suspendedFrom = snapshot.card.suspendedFrom;
+      else delete card.suspendedFrom;
+    } else continue;
+    card.updatedAt = Date.now();
     if (previousDeckId !== card.deckId) {
       cardsByDeck.set(previousDeckId, (cardsByDeck.get(previousDeckId) || []).filter(item => item.id !== card.id));
       if (!cardsByDeck.has(card.deckId)) cardsByDeck.set(card.deckId, []);

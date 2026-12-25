@@ -41,13 +41,12 @@ function undo() {
   const entry = undoStack.pop();
   let card = getCardById(entry.cardId);
   if (card) {
-    // Analysis fix #4: restore the exact pre-answer snapshot — fields that
-    // appeared after the snapshot (e.g. a first-created fsrs model) must be
-    // removed instead of surviving Object.assign.
-    for (const key of Object.keys(card)) {
-      if (!(key in entry.cardSnapshot)) delete card[key];
+    // Отменяем оценку, но не последующие правки содержимого и справки.
+    for (const key of ["state", "suspendedFrom", "step", "ease", "interval", "relearnInterval",
+      "due", "reps", "lapses", "lastReview", "fsrs", "difficultyCache"]) {
+      if (key in entry.cardSnapshot) card[key] = entry.cardSnapshot[key];
+      else delete card[key];
     }
-    Object.assign(card, entry.cardSnapshot);
   } else {
     card = entry.cardSnapshot;
     state.cards.push(card);

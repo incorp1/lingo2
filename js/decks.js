@@ -771,8 +771,8 @@ function snapshotSelectedCards() {
     .map(card => ({ id: card.id, card: structuredClone(card) }));
 }
 
-async function undoBulkCardChanges(snapshots) {
-  const ok = await mutateAndFlush(() => restoreCardSnapshots(snapshots));
+async function undoBulkCardChanges(snapshots, operation) {
+  const ok = await mutateAndFlush(() => restoreCardSnapshots(snapshots, operation));
   if (!ok) return;
   renderBrowse();
   renderDecks();
@@ -790,7 +790,7 @@ async function bulkMoveTo(deckId) {
   renderDeckSelector();
   toast(t("browse.bulk.moved", { count: moved }), {
     actionLabel: t("topbar.undo"),
-    action: () => undoBulkCardChanges(snapshots),
+    action: () => undoBulkCardChanges(snapshots, "move"),
   });
 }
 
@@ -811,7 +811,7 @@ async function bulkSetSuspended(shouldSuspend) {
     renderBrowse();
     toast(t(shouldSuspend ? "browse.bulk.suspended" : "browse.bulk.unsuspended", { count: snapshots.length }), {
       actionLabel: t("topbar.undo"),
-      action: () => undoBulkCardChanges(snapshots),
+      action: () => undoBulkCardChanges(snapshots, "suspend"),
     });
   } catch (error) {
     reportSaveError(error);

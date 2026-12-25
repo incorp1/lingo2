@@ -244,7 +244,11 @@ test("Undo восстанавливает снимок карточки, ист�
   assert.equal(runtime.recordedEvents.length, 1);
   assert.ok(runtime.state.history["2026-09-18"]);
 
+  value.info = "Справка после оценки";
+  value.example = "Новый пример";
   runtime.context.undo();
+  assert.equal(value.info, "Справка после оценки");
+  assert.equal(value.example, "Новый пример");
 
   assert.equal(value.state, "new", "card must return to its pre-answer state");
   assert.equal(value.fsrs, undefined, "fsrs model created by the undone answer must be removed");
