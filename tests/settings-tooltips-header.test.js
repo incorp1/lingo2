@@ -115,7 +115,13 @@ test("compact selects reserve enough room and height for their visible text", ()
   const polish = read("css/polish.css");
   const selection = read("js/selection.js");
 
-  assert.match(polish, /select:not\(#edType\):not\(#edDeck\) \{[\s\S]*?var\(--select-text-width, 0px\) \+ 34px[\s\S]*?min-height: 36px;[\s\S]*?line-height: 1\.35;[\s\S]*?padding-block: 5px !important;/);
+  const rule = polish.match(/select:not\(#edType\):not\(#edDeck\):not\(\.view-settings\s+select\)\s*\{([^{}]*)\}/);
+  assert.ok(rule, "Компактное правило не должно затрагивать редактор и настройки");
+  const declarations = rule[1];
+  assert.match(declarations, /\bwidth:\s*min\(calc\(var\(--select-text-width, 0px\) \+ 34px\), 100%\) !important;/);
+  assert.match(declarations, /min-height:\s*36px;/);
+  assert.match(declarations, /line-height:\s*1\.35;/);
+  assert.match(declarations, /padding-block:\s*5px !important;/);
   assert.match(selection, /probe\.style\.fontFamily = style\.fontFamily;/);
   assert.match(selection, /Math\.ceil\(probe\.getBoundingClientRect\(\)\.width\) \+ 2/);
 });

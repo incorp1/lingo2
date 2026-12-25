@@ -6,29 +6,55 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = relativePath => fs.readFileSync(path.join(root, relativePath), "utf8");
 
-test("смена карточки запускается только после подтверждённого сохранения", () => {
-  const study = read("js/study.js");
+const vm = require("node:vm");
 
-  const completedFlow = [
-    "await saveAndFlush();",
-    "await window.LCMotion?.transitionStudyCardOut();",
-    '$(\"#streakDays\").textContent = state.streak.current || 0;',
-    "next();",
-    "window.LCMotion?.transitionStudyCardIn();",
-  ];
+function gradeScenario(complete) {
+  const events = [];
+  let resolve, reject;
+  const pending = new Promise((ok, fail) => { resolve = ok; reject = fail; });
+  const record = name => () => { events.push(name); };
+  const noop = () => {};
+  const context = vm.createContext({
+    structuredClone, state: { streak: { current: 2 } }, undoStack: [],
+    session: { currentId: "one", revealed: true }, getCardById: id => ({ id }),
+    advanceStudyCardVariant: grade => ({ complete, grade }),
+    markMetaDirty: noop, clearStudyCycle: noop, updateStreak: noop,
+    saveCurrentStudyCycle: record("cycle"), scheduleAnswer: record("schedule"),
+    saveAndFlush: () => { events.push("save"); return pending; },
+    deferCurrentStudyCardVariant: record("defer"), next: record("next"),
+    $: selector => ({ set textContent(value) { events.push(`${selector}:${value}`); } }),
+    window: {
+      LCMotion: { transitionStudyCardOut: record("out"), transitionStudyCardIn: record("in") },
+      LCStorage: { discardAppState: record("discard") },
+    },
+    rebuildEntityIndexes: noop, reportSaveError: record("error"), renderActiveView: noop,
+    toast: noop, t: key => key,
+  });
+  const grade = read("js/study.js").match(/async function grade\([^)]*\)\s*\{[\s\S]*?\n\}/);
+  assert.ok(grade, "Не найдена функция оценки");
+  vm.runInContext(`let gradeSaving = false;\n${grade[0]}`, context);
+  const done = context.grade(3);
+  return { events, resolve, reject, done };
+}
 
-  let cursor = 0;
-  for (const step of completedFlow) {
-    const index = study.indexOf(step, cursor);
-    assert.notEqual(index, -1, `Не найден шаг перехода: ${step}`);
-    cursor = index + step.length;
-  }
-
-  assert.match(
-    study,
-    /saveCurrentStudyCycle\(\);\s*await saveAndFlush\(\);\s*await window\.LCMotion\?\.transitionStudyCardOut\(\);\s*deferCurrentStudyCardVariant\(\);\s*next\(\);\s*window\.LCMotion\?\.transitionStudyCardIn\(\);/,
-  );
-});
+for (const complete of [false, true]) {
+  const mode = complete ? "последний вариант" : "промежуточный вариант";
+  const before = [complete ? "schedule" : "cycle", "save"];
+  test(`смена карточки только после подтверждения записи: ${mode}`, async () => {
+    const run = gradeScenario(complete);
+    await Promise.resolve();
+    assert.deepEqual(run.events, before);
+    run.resolve();
+    await run.done;
+    assert.deepEqual(run.events, [...before, "out", complete ? "#streakDays:2" : "defer", "next", "in"]);
+  });
+  test(`отказ записи исключает смену карточки: ${mode}`, async () => {
+    const run = gradeScenario(complete);
+    run.reject(new Error("Запись отклонена"));
+    await run.done;
+    assert.deepEqual(run.events, [...before, "discard", "error"]);
+  });
+}
 
 test("motion-координатор предоставляет безопасный двухфазный API", () => {
   const motion = read("js/motion.js");

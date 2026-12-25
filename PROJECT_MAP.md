@@ -312,12 +312,13 @@ SW обслуживает навигацию из кэша с фоновым о�
 | Шаги и интервалы SM-2 | `scheduler-anki-alignment.test.js` |
 | Очередь, отсутствие дневной квоты | `unlimited-study-queue.test.js` |
 | Незавершённый цикл и копия | `study-cycle-persistence.test.js` |
-| Смена карточки, анимации, WebKit | `study-card-transition.test.js` |
+| Смена карточки после подтверждения записи и отказ записи для обоих вариантов оценки, анимации, WebKit | `study-card-transition.test.js` |
 | Цвет сложности | `difficulty-cache.test.js` |
 | Редактор карточки и включение в SW | `card-editor-variant-c.test.js` |
 | Список/фильтры/выбор строк | `deck-browser-variant-a.test.js`, `deck-browser-selection.test.js` |
 | Настройки, копии, storage-контракты | `settings-redesign.test.js`, `p46-p60-regression.test.js` |
-| Подсказки, заголовки, навигация настроек | `settings-tooltips-header.test.js` |
+| Подсказки, заголовки, навигация и компактные списки вне настроек | `settings-tooltips-header.test.js` |
+| Общая сетка и размеры полей настроек (специальные правила панелей — до блока «Единая сетка строк») | `settings-rows-layout.test.js` |
 | Быстрая копия / Share Sheet | `quick-backup.test.js` |
 | Офлайн-оболочка | `offline-startup.test.js` |
 | Обновление примеров | `example-refresh-queue.test.js` |

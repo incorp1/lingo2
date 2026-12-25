@@ -17,18 +17,18 @@ function loadStudyIsolationApi() {
   const langEnd = src.indexOf("function normalizeLoadedState", langStart);
   assert.ok(langStart > 0 && langEnd > langStart, "language block must exist");
 
+  const indexStart = src.indexOf("function rebuildEntityIndexes()");
+  const indexEnd = src.indexOf("async function load()", indexStart);
+  assert.ok(indexStart >= 0 && indexEnd > indexStart, "Не найден блок индексов карточек");
   vm.runInContext(
-    "let state = null;\n" +
+    "let state = null, cardById, deckById, cardsByDeck;\n" +
     "function cloneSettingValue(value) { return value === undefined ? undefined : structuredClone(value); }\n" +
-    "let deckById = new Map();\n" +
-    "let cardsByDeck = new Map();\n" +
-    "const getDeckCards = id => { if (id) return cardsByDeck.get(id) || []; " +
-    "  return typeof activeCards === 'function' ? activeCards() : state.cards; };\n" +
+    "let dirty = false; function markMetaDirty() { dirty = true; }\n" +
+    src.slice(indexStart, indexEnd) +
     src.slice(langStart, langEnd) +
     "\nglobalThis.__api = {" +
-    " setState: s => { state = s; deckById = new Map(); cardsByDeck = new Map();" +
-    "   for (const d of s.decks) { deckById.set(d.id, d); cardsByDeck.set(d.id, []); }" +
-    "   for (const c of s.cards) { (cardsByDeck.get(c.deckId) || []).push(c); } }," +
+    " setState: s => { state = s; dirty = false; rebuildEntityIndexes(); }," +
+    " isDirty: () => dirty," +
     " getState: () => state," +
     " getDeckCards, activeCards, activeDecks, normalizeLanguageModel," +
     " activeLanguageProfile, syncActiveLanguageProfile };",
@@ -58,6 +58,18 @@ function twoLanguageState(overrides = {}) {
     ],
   }, overrides);
 }
+
+test("синхронизация сбрасывает ссылку на удалённую карточку или карточку другой колоды", () => {
+  for (const currentId of ["missing", "nb-1"]) {
+    const state = api.normalizeLanguageModel(twoLanguageState());
+    api.setState(state);
+    state.studyResume = { deckId: "deck-en", currentId };
+    api.syncActiveLanguageProfile();
+    assert.equal(state.studyResume, null);
+    assert.equal(state.languageProfiles.en.studyResume, null);
+    assert.equal(api.isDirty(), true);
+  }
+});
 
 test("режим «Все колоды» не выходит за пределы активного языка", () => {
   const state = twoLanguageState();

@@ -10,11 +10,16 @@ const block = css.slice(css.lastIndexOf("/*", i));
 test("итоговый блок сетки настроек стоит последним и универсален для всех разделов", () => {
   assert.ok(i > 0);
   assert.ok(block.includes(".settings-route-panel"));
-  assert.doesNotMatch(block, /#settings-(learning|generation|card-sound|appearance)/, "правила должны быть универсальными, без id разделов");
+  const selectors = block.replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(selectors, /#settings-[\w-]+|\[data-settings-route\s*=/, "правила должны быть универсальными, без привязки к разделам");
 });
 test("поля и селекты фиксированной высоты 40px и 16px шрифта (без зума iOS)", () => {
-  assert.match(block, /height: 40px;\s*min-height: 40px;\s*max-height: 40px;/);
-  assert.match(block, /font-size: 16px;/);
+  const fields = block.match(/\.settings-row\s+:is\(input\[type="text"\], input\[type="number"\], input\[type="password"\], select\)\s*\{([^{}]*)\}/);
+  assert.ok(fields, "Не найдено общее правило полей и списков");
+  for (const prop of ["height", "min-height", "max-height"]) {
+    assert.match(fields[1], new RegExp(`(?:^|;)\\s*${prop}:\\s*40px;`));
+  }
+  assert.match(fields[1], /font-size:\s*16px;/);
 });
 test("блок совместим с Safari 15", () => {
   const code = block.replace(/\/\*[\s\S]*?\*\//g, "");

@@ -939,6 +939,30 @@
     font-size: clamp(11px, 3.1vw, 12px);
   }
 }
+.view-settings #settings-learning .settings-block:is(.settings-group,.button-block,.group-basics),
+.view-settings #settings-generation .settings-block:is(.settings-group,.group-basics,.prompt-group),
+.view-settings #settings-appearance .settings-group.appearance-settings-block {
+  margin: 0; padding: 0 13px; border: 1px solid var(--border); border-radius: 16px; background: var(--panel);
+}
+.view-settings #settings-learning .button-block .block-header { min-height: 54px; padding: 6px 0; gap: 8px; }
+.view-settings #settings-learning .button-block .block-heading h3 {
+  position: relative; display: block; min-height: 44px; padding: 12px 24px 12px 0;
+  font: 600 15px/1.3 var(--font-sans); cursor: pointer;
+}
+.view-settings #settings-learning .button-block:not(.collapsed) .block-heading h3 { color: var(--accent); }
+.view-settings #settings-learning .button-block .block-heading .chevron { right: 0; width: 18px; height: 18px; }
+.view-settings #settings-learning .settings-group .algo-selector { margin: 8px 0; }
+.view-settings #settings-learning .group-basics .setting-row { padding: 5px 0; }
+.view-settings #settings-appearance .settings-group.appearance-settings-block .settings-row { padding: 6px 0; min-height: 48px; }
+.view-settings #settings-generation .ai-block.group-basics .block-header { min-height: 44px; padding: 6px 0; }
+.view-settings #settings-generation .group-basics .block-heading h3 { font-size: 15px; }
+.view-settings #settings-generation .prompt-group { min-width: 0; margin-bottom: 10px; }
+.view-settings #settings-generation .prompt-group > .settings-disclosure-trigger { min-height: 54px; font-size: 15px; }
+.view-settings #settings-generation .prompt-group.is-open .settings-disclosure-title { color: var(--accent); }
+.view-settings #settings-generation .settings-group .settings-row { padding: 5px 0; min-height: 48px; }
+.view-settings #settings-generation .settings-group .settings-row:first-child { border-top: 0; }
+.view-settings #settings-generation .settings-group .ai-key-row input { width: 0 !important; flex: 1; }
+.view-settings #settings-generation .settings-group .ai-model-controls select { width: 0 !important; flex: 1; }
 /*
  * Единая сетка строк для всех разделов настроек (.settings-route-panel). Этот блок — последний источник истины для геометрии
  * строк и полей: подпись слева, контрол справа по центру строки, поля одной
@@ -1203,30 +1227,6 @@
 .view-settings .settings-route-panel .settings-group .settings-action-row { min-height: 48px; padding: 8px 0; }
 .view-settings .settings-route-panel .settings-group .backup-metadata { margin: 0; padding: 8px 0; gap: 4px; }
 .view-settings .settings-route-panel .settings-group.danger .settings-disclosure-title { color: var(--bad); }
-.view-settings #settings-learning .settings-block:is(.settings-group,.button-block,.group-basics),
-.view-settings #settings-generation .settings-block:is(.settings-group,.group-basics,.prompt-group),
-.view-settings #settings-appearance .settings-group.appearance-settings-block {
-  margin: 0; padding: 0 13px; border: 1px solid var(--border); border-radius: 16px; background: var(--panel);
-}
-.view-settings #settings-learning .button-block .block-header { min-height: 54px; padding: 6px 0; gap: 8px; }
-.view-settings #settings-learning .button-block .block-heading h3 {
-  position: relative; display: block; min-height: 44px; padding: 12px 24px 12px 0;
-  font: 600 15px/1.3 var(--font-sans); cursor: pointer;
-}
-.view-settings #settings-learning .button-block:not(.collapsed) .block-heading h3 { color: var(--accent); }
-.view-settings #settings-learning .button-block .block-heading .chevron { right: 0; width: 18px; height: 18px; }
-.view-settings #settings-learning .settings-group .algo-selector { margin: 8px 0; }
-.view-settings #settings-learning .group-basics .setting-row { padding: 5px 0; }
-.view-settings #settings-appearance .settings-group.appearance-settings-block .settings-row { padding: 6px 0; min-height: 48px; }
-.view-settings #settings-generation .ai-block.group-basics .block-header { min-height: 44px; padding: 6px 0; }
-.view-settings #settings-generation .group-basics .block-heading h3 { font-size: 15px; }
-.view-settings #settings-generation .prompt-group { min-width: 0; margin-bottom: 10px; }
-.view-settings #settings-generation .prompt-group > .settings-disclosure-trigger { min-height: 54px; font-size: 15px; }
-.view-settings #settings-generation .prompt-group.is-open .settings-disclosure-title { color: var(--accent); }
-.view-settings #settings-generation .settings-group .settings-row { padding: 5px 0; min-height: 48px; }
-.view-settings #settings-generation .settings-group .settings-row:first-child { border-top: 0; }
-.view-settings #settings-generation .settings-group .ai-key-row input { width: 0 !important; flex: 1; }
-.view-settings #settings-generation .settings-group .ai-model-controls select { width: 0 !important; flex: 1; }
 .view-settings .settings-route-panel .settings-group .settings-row .btn {
   box-sizing: border-box;
   min-width: 0;
