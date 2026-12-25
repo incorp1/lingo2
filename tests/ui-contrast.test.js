@@ -27,3 +27,14 @@ test('UI-06: контраст заполненных кнопок в обеих 
     assert.match(read(file),/\.btn\.primary:hover \{[^}]*background: var\(--primary-hover\)/);
   }
 });
+
+test("UI-09: пояснение имеет отличимый фон и читаемый текст", () => {
+  const rule = read("stats-settings").split(".confirm-detail {").pop().split("}")[0];
+  const token = property => rule.split(property + ": var(--")[1].split(")")[0];
+  for (const theme of themes) {
+    const bg = theme[token("background")];
+    assert.ok(bg && bg !== theme.panel);
+    assert.ok(contrast(bg,theme[token("color")]) >= 4.5);
+  }
+  assert.ok(rule.includes("overflow-wrap: anywhere"));
+});

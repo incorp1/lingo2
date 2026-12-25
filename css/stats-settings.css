@@ -507,7 +507,9 @@ html.modal-scroll-locked body { overflow: hidden; }
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  background: var(--bg-elev);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .btn.danger {
   background: var(--bad);
