@@ -622,7 +622,8 @@ body:not([data-view="study"]) .study-only { display: none !important; }
 .speech-choice b, .speech-flight b { font: 800 15px Arial, sans-serif; color: #4285f4; }
 .chirp-tag { position: relative; }
 .chirp-tag::after {
-  content: 'AI';
+  content: 'ai';
+  text-transform: none;
   position: absolute;
   top: 1px;
   right: 2px;
