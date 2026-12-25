@@ -204,27 +204,7 @@ function renderStudy() {
       frontHTML = cloze.replace(/\{\{(.+?)\}\}/g, '<span class="cloze">$1</span>');
     }
   } else {
-    if (cardMode === "sentence") {
-      const normalizedExamples = normalizedExampleFields(card);
-      if (reversed && normalizedExamples.translation) {
-        contextFront = {
-          sentence: normalizedExamples.translation,
-          term: resolveStoredExampleTargetTerm(normalizedExamples.translation, card.exampleTargetTerm)
-            || findContextTerm(normalizedExamples.translation, contextTermCandidates(frontText))
-            || "",
-          otherLines: [normalizedExamples.sentence].filter(Boolean),
-        };
-      } else if (!reversed && normalizedExamples.sentence) {
-        contextFront = {
-          sentence: normalizedExamples.sentence,
-          term: findContextTerm(normalizedExamples.sentence, contextTermCandidates(frontText)) || "",
-          otherLines: [normalizedExamples.translation].filter(Boolean),
-        };
-      }
-      if (!contextFront?.sentence) {
-        contextFront = findContextSentence(card.example, frontText, backText);
-      }
-    }
+    if (cardMode === "sentence") contextFront = findContextSentence(card, reversed);
     frontHTML = contextFront
       ? highlightContextTerm(contextFront.sentence, contextFront.term)
       : escape(frontText);
@@ -434,55 +414,17 @@ function contextTermCandidates(text) {
   return [...new Set(candidates)].sort((a, b) => b.length - a.length);
 }
 
-function findContextSentence(example, promptText, answerText = "") {
-  const lines = splitExampleLines(example);
-  if (!lines.length) return null;
-
-  const candidates = contextTermCandidates(promptText);
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const sentence = lines[lineIndex];
-    const term = findContextTerm(sentence, candidates);
-    if (term) return contextSentenceResult(lines, lineIndex, term);
-  }
-
-  const promptScript = dominantContextScript(promptText);
-  if (promptScript) {
-    const matchingLineIndex = lines.findIndex(line => dominantContextScript(line) === promptScript);
-    if (matchingLineIndex >= 0) {
-      return contextSentenceResult(
-        lines,
-        matchingLineIndex,
-        findContextTerm(lines[matchingLineIndex], candidates)
-      );
-    }
-  }
-
-  const answerCandidates = contextTermCandidates(answerText);
-  let answerLineIndex = -1;
-  for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    if (findContextTerm(lines[lineIndex], answerCandidates)) {
-      answerLineIndex = lineIndex;
-      break;
-    }
-  }
-  if (answerLineIndex < 0 || lines.length < 2) return null;
-
-  const pairedIndex = answerLineIndex % 2 === 0
-    ? answerLineIndex + 1
-    : answerLineIndex - 1;
-  const sentenceIndex = pairedIndex >= 0 && pairedIndex < lines.length
-    ? pairedIndex
-    : lines.findIndex((_, index) => index !== answerLineIndex);
-  return sentenceIndex < 0
-    ? null
-    : contextSentenceResult(lines, sentenceIndex, findContextTerm(lines[sentenceIndex], candidates));
-}
-
-function contextSentenceResult(lines, sentenceIndex, term) {
+function findContextSentence(card, reversed) {
+  const fields = normalizedExampleFields(card);
+  // У старых пар первая строка — оригинал, даже если оба языка используют латиницу.
+  const sentence = reversed ? fields.translation : fields.sentence;
+  if (!sentence) return null;
+  const other = reversed ? fields.sentence : fields.translation;
+  const stored = reversed && resolveStoredExampleTargetTerm(sentence, card.exampleTargetTerm);
   return {
-    sentence: lines[sentenceIndex],
-    term: term || "",
-    otherLines: lines.filter((_, index) => index !== sentenceIndex),
+    sentence,
+    term: stored || findContextTerm(sentence, contextTermCandidates(reversed ? card.back : card.front)) || "",
+    otherLines: other && other !== sentence ? [other] : [],
   };
 }
 

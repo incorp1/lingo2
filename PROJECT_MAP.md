@@ -20,6 +20,7 @@
 
 | Задача / симптом | Начать здесь: файл → символ | Дальше при необходимости |
 |---|---|---|
+| Предложение на карточке | `js/study.js` → `findContextSentence(card, reversed)` | Без DOM: оригинал для прямой стороны, перевод для обратной; `null` означает показ слова. `tests/study-context.test.js`. |
 | Карточка на экране «Учёба», показ ответа | `js/study.js` → `renderStudy`, `reveal` | `index.html` → `view-study`; `css/study.css`, `css/mobile.css`, `css/polish.css` |
 | Оценка, следующая карточка, повторный тап | `js/study.js` → `grade` | `js/scheduler.js` → `advanceStudyCardVariant`, `scheduleAnswer`, `next` |
 | Интервалы / шаги / Again–Easy | `js/scheduler.js` → `scheduleAnswerSM2`, `scheduleAnswer`, `previewIntervals` | `fsrs.js`; схема настроек в `js/state.js` |
