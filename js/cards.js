@@ -92,9 +92,9 @@ function openCardEditor(cardId, preselectDeckId) {
     const savedExamples = normalizedExampleFields(c);
     $("#edType").value = c.type;
     $("#edDeck").value = c.deckId;
-    $("#edFront").value = c.front || "";
-    $("#edBack").value = c.back || "";
-    $("#edCloze").value = c.cloze || "";
+    $("#edFront").value = c.type === "cloze" ? "" : c.front || "";
+    $("#edBack").value = c.type === "cloze" ? "" : c.back || "";
+    $("#edCloze").value = c.type === "cloze" ? c.cloze || "" : "";
     $("#edExample").value = [savedExamples.sentence, savedExamples.translation].filter(Boolean).join("\n");
     editorGeneratedExample = savedExamples.sentence || savedExamples.translation
       ? {
@@ -143,7 +143,8 @@ function toggleClozeFields() {
 }
 
 function applyEditorFields(card, fields) {
-  if (String(card.front || "").trim() !== fields.front.trim()) card.info = "";
+  const switched = fields.type && (fields.type === "cloze") !== (card.type === "cloze");
+  if (switched || (card.type !== "cloze" && String(card.front || "").trim() !== fields.front.trim())) card.info = "";
   Object.assign(card, fields);
 }
 
@@ -158,9 +159,9 @@ async function saveCardFromEditor(stayOpen) {
     : null;
   const data = {
     deckId, type,
-    front: $("#edFront").value.trim(),
-    back: $("#edBack").value.trim(),
-    cloze: $("#edCloze").value.trim(),
+    front: type === "cloze" ? "" : $("#edFront").value.trim(),
+    back: type === "cloze" ? "" : $("#edBack").value.trim(),
+    cloze: type === "cloze" ? $("#edCloze").value.trim() : "",
     example: generatedExample
       ? [generatedExample.sentence, generatedExample.translation].filter(Boolean).join("\n")
       : editorExample,

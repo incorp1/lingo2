@@ -20,7 +20,7 @@
 
 | Задача / симптом | Начать здесь: файл → символ | Дальше при необходимости |
 |---|---|---|
-| Пропуски | `js/study.js` → `parseCloze`, `renderCloze`, `stripCloze` | `saveCardFromEditor` требует непустые невложенные пары, перенос внутри разрешён. Старые записи не переписываются. |
+| Пропуски | `js/study.js` → `parseCloze`, `renderCloze`, `stripCloze` | `saveCardFromEditor` требует непустые невложенные пары, перенос внутри разрешён. При загрузке старые записи не переписываются. При сохранении `saveCardFromEditor` исключает поля другого типа, смена basic ↔ cloze сбрасывает справку; `browseCardLabel` определяет текст списка, поиска и сортировки. |
 | Предложение на карточке | `js/study.js` → `findContextSentence(card, reversed)` | Без DOM: оригинал для прямой стороны, перевод для обратной; `null` означает показ слова. `tests/study-context.test.js`. |
 | Карточка на экране «Учёба», показ ответа | `js/study.js` → `renderStudy`, `reveal` | `index.html` → `view-study`; `css/study.css`, `css/mobile.css`, `css/polish.css` |
 | Оценка, следующая карточка, повторный тап | `js/study.js` → `grade` | `js/scheduler.js` → `advanceStudyCardVariant`, `scheduleAnswer`, `next` |

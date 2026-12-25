@@ -1151,8 +1151,10 @@ function openWordInfo(card) {
 }
 
 function editorWordChanged(card) {
-  return typeof editingCardId !== "undefined" && editingCardId === card.id &&
-    $("#editorModal")?.hidden === false && $("#edFront").value.trim() !== String(card.front || "").trim();
+  if (typeof editingCardId === "undefined" || editingCardId !== card.id || $("#editorModal")?.hidden !== false) return false;
+  const cloze = card.type === "cloze";
+  if (($("#edType")?.value === "cloze") !== cloze) return true;
+  return !cloze && $("#edFront").value.trim() !== String(card.front || "").trim();
 }
 
 async function requestWordInfo() {
@@ -1194,7 +1196,7 @@ async function requestWordInfo() {
     if (!isCurrentAiJob(job)) return;
     if (!context.matches(original) || editorWordChanged(card)) return;
     const ok = await mutateAndFlush(() => {
-      if (!isCurrentAiJob(job) || !context.matches(original)) throw new DOMException("stale", "AbortError");
+      if (!isCurrentAiJob(job) || !context.matches(original) || editorWordChanged(card)) throw new DOMException("stale", "AbortError");
       const stored = getCardById(original.id);
       if (!stored) throw new Error("Card not found");
       stored.info = info;

@@ -435,8 +435,12 @@ function moveBrowseLongPress(event) {
   }
 }
 
+function browseCardLabel(card) {
+  return card.type === "cloze" ? stripCloze(card.cloze) : String(card.front || "");
+}
+
 function browseSearchText(card) {
-  return [card.front, card.back, card.example, card.hint, card.cloze, stripCloze(card.cloze)]
+  return [browseCardLabel(card), card.type === "cloze" ? card.cloze : card.back, card.example, card.hint]
     .filter(Boolean)
     .join(" ")
     .toLocaleLowerCase();
@@ -445,12 +449,12 @@ function browseSearchText(card) {
 function compareBrowseCards(a, b, sort) {
   if (sort === "difficulty") {
     return difficultyScore(b) - difficultyScore(a)
-      || String(a.front || stripCloze(a.cloze) || "").localeCompare(String(b.front || stripCloze(b.cloze) || ""), undefined, { sensitivity: "base", numeric: true });
+      || browseCardLabel(a).localeCompare(browseCardLabel(b), undefined, { sensitivity: "base", numeric: true });
   }
-  if (sort === "created-desc") return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0) || String(a.front || "").localeCompare(String(b.front || ""));
-  if (sort === "created-asc") return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0) || String(a.front || "").localeCompare(String(b.front || ""));
+  if (sort === "created-desc") return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0) || browseCardLabel(a).localeCompare(browseCardLabel(b));
+  if (sort === "created-asc") return (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0) || browseCardLabel(a).localeCompare(browseCardLabel(b));
   if (sort === "lapses") return (Number(b.lapses) || 0) - (Number(a.lapses) || 0) || (Number(a.due) || 0) - (Number(b.due) || 0);
-  if (sort === "alphabetical") return String(a.front || stripCloze(a.cloze) || "").localeCompare(String(b.front || stripCloze(b.cloze) || ""), undefined, { sensitivity: "base", numeric: true });
+  if (sort === "alphabetical") return browseCardLabel(a).localeCompare(browseCardLabel(b), undefined, { sensitivity: "base", numeric: true });
   const aDue = a.state === "new" ? Number.POSITIVE_INFINITY : (Number(a.due) || Number.POSITIVE_INFINITY);
   const bDue = b.state === "new" ? Number.POSITIVE_INFINITY : (Number(b.due) || Number.POSITIVE_INFINITY);
   return aDue - bDue || (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
@@ -628,8 +632,8 @@ function patchBrowseRow(row, card, index) {
   const checkbox = row.querySelector('input[type="checkbox"]');
   checkbox.dataset.bulk = card.id;
   checkbox.checked = bulkSelected.has(card.id);
-  checkbox.setAttribute("aria-label", card.front || stripCloze(card.cloze) || t("browse.table.front"));
-  frontWord.textContent = card.front || stripCloze(card.cloze);
+  checkbox.setAttribute("aria-label", browseCardLabel(card) || t("browse.table.front"));
+  frontWord.textContent = browseCardLabel(card);
   row.querySelector(".browse-back").textContent = "";
   row.querySelector(".browse-deck").textContent = deck ? deck.name : "—";
   const statePill = row.querySelector(".state-pill");
@@ -693,7 +697,7 @@ function patchBrowseRow(row, card, index) {
     openCardEditor(card.id);
   };
   row.tabIndex = 0;
-  row.setAttribute("aria-label", `${card.front || stripCloze(card.cloze) || ""}. ${browseDueText(card)}`);
+  row.setAttribute("aria-label", `${browseCardLabel(card)}. ${browseDueText(card)}`);
   row.onkeydown = event => {
     if ((event.key === "Enter" || event.key === " ") && !event.target.closest("button, input, select, a")) {
       event.preventDefault();
