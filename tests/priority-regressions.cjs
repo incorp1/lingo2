@@ -108,6 +108,16 @@ test('02 нажатие по перенесённой текущей карто�
   assert.deepEqual(calls, []);
 });
 
+test('02 во всех колодах удаляем чужой язык за первой карточкой', () => {
+  const { context, card } = study();
+  context.state.cards.push({ ...card, id: 'other' });
+  context.cardLearningLanguage = c => c.id === 'other' ? 'nb' : 'en';
+  context.session = { deckId: null, queue: [card, {id:'other'}], queuedIds: new Set(['c','other']) };
+  context.pruneStudyQueue(Date.now());
+  assert.equal(context.studyQueueLength(), 1);
+  assert.equal(context.session.queuedIds.has('other'), false);
+});
+
 function aiRuntime() {
   const fields = new Map();
   const $ = key => {

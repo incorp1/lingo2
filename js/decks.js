@@ -768,6 +768,10 @@ function snapshotSelectedCards() {
 async function undoBulkCardChanges(snapshots, operation) {
   const ok = await mutateAndFlush(() => restoreCardSnapshots(snapshots, operation));
   if (!ok) return;
+  if (operation === "move" && typeof pruneStudyQueue === "function" && session) {
+    pruneStudyQueue(Date.now());
+    renderStudy();
+  }
   renderBrowse();
   renderDecks();
   renderDeckSelector();
@@ -782,6 +786,10 @@ async function bulkMoveTo(deckId) {
   });
   if (!ok) { toast(t("toast.saveFailed"), { error: true }); return; }
   if (!moved) return;
+  if (typeof pruneStudyQueue === "function" && session) {
+    pruneStudyQueue(Date.now());
+    renderStudy();
+  }
   clearBulkSelection();
   renderBrowse();
   renderDecks();

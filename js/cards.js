@@ -26,6 +26,7 @@ function cardRenderInvalidation({ wasEditing, cardId, previous, current }) {
 
 function applyCardRenderInvalidation(invalidation, cardId) {
   if (invalidation & CARD_RENDER_SURFACES.study) {
+    if (typeof pruneStudyQueue === "function") pruneStudyQueue(Date.now());
     invalidateStudyStage();
     renderStudy();
   }

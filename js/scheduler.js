@@ -644,7 +644,21 @@ function insertQueuedCard(card) {
   return true;
 }
 
+function studyCardInScope(card) {
+  return !!card && card.state !== "suspended" &&
+    (!session.deckId || card.deckId === session.deckId) &&
+    (typeof cardLearningLanguage !== "function" || cardLearningLanguage(card) === activeLearningLanguageCode());
+}
+
 function pruneStudyQueue(now) {
+  if (!session?.queue) return;
+  const active = activeStudyQueueEntries();
+  const valid = active.filter(entry => studyCardInScope(getCardById(entry.id)));
+  if (active.length !== valid.length) {
+    session.queue = valid;
+    session.queueHead = 0;
+    session.queuedIds = new Set(valid.map(entry => entry.id));
+  }
   while (studyQueueLength() > 0) {
     const entry = session.queue[session.queueHead || 0];
     const card = getCardById(entry.id);

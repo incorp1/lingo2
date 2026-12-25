@@ -178,7 +178,7 @@ function renderStudy() {
   }
 
   const card = getCardById(session.currentId);
-  if (!card) { next(); return; }
+  if (!studyCardInScope(card)) { next(); return; }
 
   if (!session.revealed && state.settings.autoTTS && state.settings.ttsEngine === 'chirp' &&
       document.body.dataset.view === 'study' && !document.hidden) {
@@ -599,7 +599,8 @@ let gradeSaving = false;
 async function grade(g) {
   if (gradeSaving || (typeof isLearningLanguageSwitchBusy === "function" && isLearningLanguageSwitchBusy()) || !session?.currentId || !session.revealed) return;
   const card = getCardById(session.currentId);
-  if (!card) return;
+  if (!card || (session.deckId && card.deckId !== session.deckId) ||
+      (typeof studyCardInScope === "function" && !studyCardInScope(card))) return;
 
   const previousState = structuredClone(state);
   const previousSession = structuredClone(session);
