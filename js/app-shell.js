@@ -613,7 +613,13 @@ function bindEvents() {
     if (activeDialog && !activeDialog.hidden) return;
     if (e.target.matches("input, textarea, select")) return;
     if (!$("#view-study").classList.contains("active")) return;
-    if (e.code === "Space") { e.preventDefault(); if (!session?.revealed) reveal(); }
+    if (e.code === "Space") {
+      if (e.isComposing || e.target.isContentEditable || e.target.closest(
+        'button, a[href], label, summary, input, textarea, select, [role="button"], [role="switch"], [role="checkbox"], [role="radio"], [role="option"], [role="menuitem"], [role="slider"], [role="combobox"], [role="textbox"]'
+      )) return;
+      e.preventDefault();
+      if (!session?.revealed) reveal();
+    }
     else if (e.key === "1") grade(0);
     else if (e.key === "2") grade(1);
     else if (e.key === "3") grade(2);
