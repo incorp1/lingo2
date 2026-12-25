@@ -65,8 +65,8 @@ function bindEditorTextareaAutosize() {
     textarea.addEventListener("input", () => {
       textarea.dataset.editRevision = String((Number(textarea.dataset.editRevision) || 0) + 1);
       if (id === "edExample") editorGeneratedExample = null;
-      resizeEditorTextarea(textarea);
     });
+    textarea.addEventListener("input", () => resizeEditorTextarea(textarea));
   });
 }
 

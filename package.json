@@ -1,6 +1,6 @@
 {
   "name": "lingo-cards",
-  "version": "3.20.127",
+  "version": "3.20.128",
   "private": true,
   "scripts": {
     "test": "node --test tests/*.test.js"
