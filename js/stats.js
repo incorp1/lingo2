@@ -118,7 +118,7 @@ function updateSwapBtnTitle() {
 }
 
 /* ----- Service worker ----- */
-const SERVICE_WORKER_URL = "sw.js?v=3.20.130";
+const SERVICE_WORKER_URL = "sw.js?v=3.20.131";
 let swRegistration = null;
 let swRefreshing = false;
 let swUpdateApplying = false;

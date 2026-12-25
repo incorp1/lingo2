@@ -27,6 +27,29 @@ function load(cards) {
   return context;
 }
 
+for (const free of [1, 50]) {
+  test('06 срочность до выборки, мест: ' + free, () => {
+    const cards = Array.from({ length: 500 }, (_, i) => ({ id: 'new'+i, state: 'new' }));
+    cards.push({id:'due',state:'learning',due:0});
+    const runtime = load(cards);
+    runtime.Math = Object.assign(Object.create(Math), {random: () => 0.999});
+    emptySession(runtime);
+    runtime.session.queue = cards.slice(0, 50-free);
+    runtime.session.queuedIds = new Set(runtime.session.queue.map(c => c.id));
+    runtime.refillStudyQueue();
+    assert.equal(runtime.session.queue[0].id, 'due');
+    assert.equal(runtime.session.queuedIds.size, 50);
+    emptySession(runtime);
+    runtime.state.settings.studyQueue.learning = false;
+    runtime.refillStudyQueue();
+    assert.equal(runtime.session.queuedIds.has('due'), false);
+    emptySession(runtime);
+    Object.assign(cards[500], {state:'review',interval:0});
+    runtime.refillStudyQueue();
+    assert.equal(runtime.session.queue[0].id, 'due');
+  });
+}
+
 function emptySession(runtime) {
   runtime.session = {
     deckId: "d", queue: [], queueHead: 0, queuedIds: new Set(), currentId: null,

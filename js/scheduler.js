@@ -724,12 +724,13 @@ function refillStudyQueue(now = Date.now()) {
     if (isDueLearning || isDueReview || isNew) eligibleCards.push(card);
   }
 
-  const batch = shuffleStudyCards(eligibleCards).slice(0, availableSlots);
-  // Analysis fix #3: intraday learning/relearning steps are urgent — they are
-  // placed at the front of the queue ahead of reviews and new cards, like
-  // Anki does; everything else keeps its shuffled order.
-  const urgent = batch.filter(card => isUrgentLearningCard(card, now));
-  const regular = interleaveNewStudyCards(batch.filter(card => !isUrgentLearningCard(card, now)));
+  const urgentPool = [];
+  const regularPool = [];
+  for (const card of eligibleCards) {
+    (isUrgentLearningCard(card, now) ? urgentPool : regularPool).push(card);
+  }
+  const urgent = shuffleStudyCards(urgentPool).slice(0, availableSlots);
+  const regular = interleaveNewStudyCards(shuffleStudyCards(regularPool).slice(0, availableSlots - urgent.length));
   const head = session.queueHead || 0;
   for (let index = urgent.length - 1; index >= 0; index -= 1) {
     const card = urgent[index];

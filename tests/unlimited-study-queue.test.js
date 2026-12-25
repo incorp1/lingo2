@@ -21,14 +21,15 @@ test("study has no daily quotas and uses a 50-card rolling queue", () => {
   assert.doesNotMatch(scheduler, /\b(?:newPerDay|reviewsPerDay|introducedNewToday)\b/);
 });
 
-test("every study session shuffles new, learning, and review cards together", () => {
+test("study shuffles urgent and regular cards before filling available slots", () => {
   const scheduler = read("js/scheduler.js");
 
   assert.match(scheduler, /function shuffleStudyCards\(cards\)/);
   assert.match(scheduler, /Math\.floor\(Math\.random\(\) \* \(index \+ 1\)\)/);
   assert.match(scheduler, /const eligibleCards = \[\];/);
   assert.match(scheduler, /isDueLearning \|\| isDueReview \|\| isNew/);
-  assert.match(scheduler, /shuffleStudyCards\(eligibleCards\)\.slice\(0, availableSlots\)/);
+  assert.match(scheduler, /shuffleStudyCards\(urgentPool\)\.slice\(0, availableSlots\)/);
+  assert.match(scheduler, /shuffleStudyCards\(regularPool\)\.slice\(0, availableSlots - urgent.length\)/);
   assert.doesNotMatch(scheduler, /dueLearning\.sort|dueReview\.sort|fresh\.sort/);
   assert.match(scheduler, /function startSession\([\s\S]*?refillStudyQueue\(Date\.now\(\)\)/);
 });
