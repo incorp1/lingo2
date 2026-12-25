@@ -197,12 +197,7 @@ function renderStudy() {
   const frontText = reversed ? card.back : card.front;
   const backText  = reversed ? card.front : card.back;
   if (card.type === "cloze") {
-    const cloze = escape(card.cloze || "");
-    if (!session.revealed) {
-      frontHTML = cloze.replace(/\{\{(.+?)\}\}/g, '<span class="cloze hidden">$1</span>');
-    } else {
-      frontHTML = cloze.replace(/\{\{(.+?)\}\}/g, '<span class="cloze">$1</span>');
-    }
+    frontHTML = renderCloze(card.cloze, session.revealed);
   } else {
     if (cardMode === "sentence") contextFront = findContextSentence(card, reversed);
     frontHTML = contextFront
@@ -506,7 +501,23 @@ function highlightContextTerm(sentence, term) {
 }
 
 function stripCloze(text) {
-  return (text || "").replace(/\{\{(.+?)\}\}/g, "$1");
+  return parseCloze(text).parts.map(part => part.text).join("");
+}
+
+function parseCloze(text) {
+  const parts = String(text || "").split(/\{\{([^{}]*)\}\}/g).map((value, i) => ({
+    text: value, gap: i % 2 === 1,
+  }));
+  const valid = parts.length > 1 && parts.every(part => part.gap
+    ? /[^\s\u200B-\u200D]/u.test(part.text)
+    : !/[{}]/.test(part.text));
+  return { parts, valid };
+}
+
+function renderCloze(text, revealed) {
+  return parseCloze(text).parts.map(part => part.gap
+    ? `<span class="cloze${revealed ? "" : " hidden"}">${escape(part.text)}</span>`
+    : escape(part.text)).join("");
 }
 
 function cardEnglishTerm(card) {

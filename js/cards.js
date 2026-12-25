@@ -168,7 +168,11 @@ async function saveCardFromEditor(stayOpen) {
     exampleTargetTerm: generatedExample?.targetTerm || "",
     hint: $("#edHint").value.trim(),
   };
-  if (type === "cloze" && !data.cloze) { toast(t("toast.clozeRequired"), { error: true }); return; }
+  if (type === "cloze" && !parseCloze(data.cloze).valid) {
+    $("#edCloze").focus();
+    toast(t("toast.clozeRequired"), { error: true });
+    return;
+  }
   if (type !== "cloze" && !data.front) { toast(t("toast.frontRequired"), { error: true }); return; }
 
   if (!editingCardId && type !== "cloze") {

@@ -398,7 +398,7 @@ window.I18N.uk = {
     "toast.unknownFormat": "Невідомий формат файлу",
     "toast.pickDeck": "Оберіть колоду",
     "toast.frontRequired": "Лицьова сторона обов'язкова",
-    "toast.clozeRequired": "Потрібен текст із пропуском",
+    "toast.clozeRequired": "Виділіть слово або фразу подвійними дужками: {{слово}}. Перевірте, чи немає порожніх або вкладених пропусків.",
     "toast.nameRequired": "Потрібна назва",
     "toast.progressReset": "Прогрес скинуто",
     "toast.wiped": "Усе видалено",

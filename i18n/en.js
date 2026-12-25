@@ -337,7 +337,7 @@ window.I18N.en = {
     "toast.unknownFormat": "Unknown file format",
     "toast.pickDeck": "Pick a deck",
     "toast.frontRequired": "Front required",
-    "toast.clozeRequired": "Cloze text required",
+    "toast.clozeRequired": "Wrap a word or phrase in double braces: {{word}}. Check for empty or nested gaps.",
     "toast.nameRequired": "Name required",
     "toast.progressReset": "Progress reset",
     "toast.wiped": "Everything deleted",

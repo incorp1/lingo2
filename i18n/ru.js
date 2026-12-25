@@ -336,7 +336,7 @@ window.I18N.ru = {
     "toast.unknownFormat": "Неизвестный формат файла",
     "toast.pickDeck": "Выберите колоду",
     "toast.frontRequired": "Лицевая сторона обязательна",
-    "toast.clozeRequired": "Нужен текст с пропуском",
+    "toast.clozeRequired": "Выделите слово или фразу двойными скобками: {{слово}}. Проверьте, нет ли пустых или вложенных пропусков.",
     "toast.nameRequired": "Нужно название",
     "toast.progressReset": "Прогресс сброшен",
     "toast.wiped": "Всё удалено",
